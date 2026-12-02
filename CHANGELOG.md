@@ -180,9 +180,9 @@ Nothing changes for players.
 
 ## Event Decorations
 
-### 1.0.1 (2026-11-19)
+### 1.0.1 (2026-11-20)
 
-Built for game 1.012.9, a day after 1.0.0, for two things the user found in its date boxes ("i typed 11-1A to test it
+Built for game 1.012.9, a day after 1.0.0, for two things the user found in its date boxes and one in its ghost ("i typed 11-1A to test it
 out and the mod let me do that, which seemed weird"; then: "change it from month-day to day-month and migrate any
 settings ... so we keep existing inputs").
 
@@ -202,6 +202,24 @@ settings ... so we keep existing inputs").
   (`13-40`, `31-4`, `24-`), a day is kept and tidied (`1-11` becomes `01-11`), an emptied box means no own date. A
   value already in the settings that the box could not have typed (a leftover of 1.0.0, the cfg by hand) is shown
   whole and left alone until it is changed; for it the warning in the log and the "On today" remark stay.
+- **Fixed: a save made while the ghost walked home in the morning could leave it standing in the village**, for
+  the day while Halloween was on and, once the mod was removed, until the next Halloween (the user, reading the
+  page's own advice to set Halloween to Never before removing the mod: "it seems like a bug"). Read from the game's
+  code: the game saves when the keeper wakes up (`EnergySystem.StopSleeping`, the only caller of `SaveSystem.Save`),
+  which is the hour of the ghost's walk home; that walk's last step, the jump to its home point, is the walk node's
+  own callback and is not saved, and the walk carries no saved event for its end. A leg of the night walk is saved
+  with its event (`roll_action`), and at its end the game's own script sends the ghost home when Halloween is off, so
+  that one mends itself. The plain game has the fault on its own Halloween days; with Halloween on Always there is
+  such a morning every day of the year. Now, before a save is written (the game's own
+  `SaveSystem.OnSaveWriteStarted`, listened to, no patch), a ghost the game could not finish by itself is put home,
+  as the walk's last step would: one on its walk home, and one standing on no walk where that walk ends (what
+  such a save loaded into). Only that walk and its end are touched, told by where they lead (the point at the
+  village's edge): a ghost on a leg of its night walk is left, and so is one walking or standing anywhere else, so
+  that nothing a later game may have the ghost do is cut short. No save made with the mod running holds the state any more, so the mod can be
+  removed at any time; the advice is gone from the pages. `SendGhostHome = false` (cfg) switches this off too, and
+  with "Mod enabled" off the game is left as it is. The embedded manifest grew from 133 to 140 entries. New in the
+  suite: "before a save is written, a ghost on its walk home or standing at that walk's end is put home; on its
+  night walk or anywhere else it is left" (the ghost told its own events, the mod's handler called; no save is written by a test).
 - Development: the window library's text row takes three optional things for this (`allowed`, `limit`, `accept`;
   a text row without them is the free text box it was). `Events.cs`: `ParseDayMonth`, `TypedDate` (the box's check)
   and `OldDates` (the conversion; `ParseMonthDay` reads a date as 1.0.0 did, for it alone). Tests: every date in the
@@ -335,6 +353,23 @@ and the mod found and switched other events itself until then.
 
 ## Development
 
+- **Event Decorations 1.0.1: the release prep** (2026-11-19 and 20). Three things the user raised in a day and a
+  half after 1.0.0 went out, each studied before it was built: a date box that kept `11-1A` (the box was a free
+  text box; now the window library's text row can be given its characters, a length and a check); the dates' order
+  (day-month, with a settings file of 1.0.0 turned round once, known by the `DateForm` line it lacks); and the
+  page's own advice before removing the mod, which read as a bug and was one (the game saves when the keeper wakes
+  up, the hour of the ghost's walk home, whose last step is not saved: `docs/seasonal-events.md`, "Save safety";
+  the ghost is now put home before a save is written, and only on that walk or at its end, so that nothing a later
+  game has the ghost do is cut short). What was learned on the way: the game's text field filters and limits typed
+  and pasted characters only, a text set from code is taken whole (read from its `Unity.TextMeshPro.dll`: the first
+  draft of the library change worked around a filter that isn't there); the options window reads its rows' settings
+  again on a timer, not every frame (the first run of the new date-box test failed on that, by its own doing); and
+  `string.TrimStart()` without arguments is missing on .NET Framework, where the offline harness runs. The
+  translations' five lines in ten languages were swapped by one rule and a script (the language's words for
+  month-day, the example dates), written through the translation writer with its font checks, and read by one
+  second reader for all ten: 50 of 50 as they should be. New: `tests/fixtures/GK2EventDecorations/`, a settings
+  file of 1.0.0 for the update rehearsal. The numbers are in the checklist's section 7; the mod's 49 tests in
+  `docs/event-decorations-tests.md`.
 - **Event Decorations 1.0.0: the release prep** (2026-11-19, the user: "let's prepare the seasonal mod for release
   ... so we get it done and out"). The texts brought in line with the mod as it is: the mod's README still gave a
   part three values and said other events get a mode by reflection (both taken out 2026-11-18), the main README

@@ -84,6 +84,10 @@ cfg; `--cfg <file>` puts a cfg in (an update: the previous release's cfg with va
 zip from the GK2DonkeyAPI repository: two mods' rows in the game's Settings window). `bash tools/rehearsal.sh restore`
 keeps the run's log and cfgs (`BepInEx\qol-rehearsal-aside-<date>-<time>\after`) and puts everything back. Both refuse
 while the game runs. `bash tools/rehearsal-test.sh <Mod> <a second zip>` proves the script on a scratch folder.
+A previous release's settings file kept for `--cfg`: `tests/fixtures/GK2EventDecorations/settings-1.0.0-bydate.cfg`
+(written by 1.0.0 in its release rehearsal, then set to By date with the dates 11-01 and 11-30, month-day as 1.0.0
+took them; it has no `DateForm` line). Never save the game in a rehearsal (no sleeping): the save would be written
+without the other mods; `stage` copies the saves for that case.
 
 Run 2026-10-13 with this dist, without the framework and with a stock `BepInEx.cfg`: all five loaded with their
 versions, a building moved, the Tech Tree search box shown and searching; no warning, error or exception in the log;
@@ -213,3 +217,21 @@ staged one (5,640 characters), the tag Mod, a preview, public; the seven page pi
 local files' sizes. The Nexus page, new, is the user's (the site refuses automated reads); its file description is
 `docs/nexus/event-decorations-file-description.txt`. Not done on this machine: subscribing to the item (the
 game's Mods window line, the sync's copy lines).
+
+Run 2026-11-19/20 for Event Decorations 1.0.1 (game 1.012.9; the dates as day-month with 1.0.0's turned round, the
+date boxes' check, the ghost put home before a save; the window library at `ef1762d`, its text row's three options):
+versions raised, the changelog's 1.0.1 entry, the two notes, both page texts (the dates' examples turned round, the
+advice before removing the mod taken out), five lines in each of the ten languages through the translation writer;
+`build-dist.sh GK2EventDecorations` 0 warnings (the DLL 297,984 bytes, its manifest 140 entries, identical with the
+game); `release-scans.sh GK2EventDecorations` 19 of 19 green (the offline truth table 9,205 checks, with nine
+settings files of 1.0.0 on scratch copies); `make-release-zip.py GK2EventDecorations`:
+`GK2-Event-Decorations-1.0.1.zip` 183,155 bytes (the DLL and 11 language files), the Workshop folder staged (its
+description 5,437 bytes). In the game, the user: every suite on the library's checkout before its push, 2,488 passed
+and 1 failed (the new date-box test's own timing, corrected); this mod's suite on the final build 2026-11-20 10:09:
+49 of 49 tests, 262 passed, 0 failed, 0 warnings; dates typed by hand into the dev build's boxes.
+Left for the evening of 2026-11-20 (the user's): the rehearsal as an update (`bash tools/rehearsal.sh stage
+GK2EventDecorations --cfg tests/fixtures/GK2EventDecorations/settings-1.0.0-bydate.cfg`: the dates shown as 01-11
+and 30-11, the `DateForm` line written, the decorations up at the load; the Halloween tab shot again for the page,
+its label having changed); one sleep until morning in the dev setup, the first real save with the ghost's fix
+listening; the commit; the Nexus file and the update of the Workshop item 3842586770; the item read through Steam
+and the uploads recorded here.

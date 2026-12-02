@@ -190,6 +190,7 @@ namespace GK2EventDecorations
             MainGame.OnGameStarted = (Action)Delegate.Combine(MainGame.OnGameStarted, (Action)GhostHome.OnGameStarted);
             MainGame.OnGameStarted = (Action)Delegate.Combine(MainGame.OnGameStarted, (Action)Decorations.OnGameStarted);
             Config.SettingChanged += Decorations.OnSettingChanged; // any setting: the decorations follow at once
+            GhostHome.ListenToSaves(true); // before a save is written, a ghost the game couldn't finish by itself is put home
             listening = true;
             Log.LogInfo($"GK2 Event Decorations {Version} loaded. Events: {Events.Describe()}.");
             SayOtherEvents();
@@ -229,6 +230,7 @@ namespace GK2EventDecorations
                 MainGame.OnGameStarted = (Action)Delegate.Remove(MainGame.OnGameStarted, (Action)GhostHome.OnGameStarted);
                 MainGame.OnGameStarted = (Action)Delegate.Remove(MainGame.OnGameStarted, (Action)Decorations.OnGameStarted);
                 Config.SettingChanged -= Decorations.OnSettingChanged;
+                GhostHome.ListenToSaves(false);
                 listening = false;
             }
             harmony?.UnpatchSelf();

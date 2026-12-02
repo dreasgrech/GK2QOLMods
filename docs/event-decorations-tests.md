@@ -4,7 +4,8 @@ Written 2026-11-18, when the in-game suite was built for the mod's first release
 which covers everything in it"). This page is the map from each part of the mod to what checks it, and the list of
 what nothing checks, with the reason for each. Keep it current when the mod or its tests change.
 
-**State: the suite passed whole on the mod as it is now (2026-11-18 18:54, game 1.012.9): 46 tests, 238 checks, 0
+**State: the suite passed whole on 1.0.1 (2026-11-20 10:09, game 1.012.9): 49 tests, 262 checks, 0 failed, 0
+warnings ("Runs", at the end). Before that, on 1.0.0:** the suite passed whole (2026-11-18 18:54): 46 tests, 238 checks, 0
 failed, 0 warnings, none skipped. That is the fourth run of the day; the mod changed twice between them (no
 auto-detected events, "On today" and Status in the game's language; then a part of Halloween without Always) and a
 test over time was added, and every run on every one of those builds passed whole.** The runs are at the end of this
@@ -14,7 +15,7 @@ page.
 
 | Check | Where | Runs |
 |---|---|---|
-| The in-game suite, 46 tests | `tools/GK2QOLMods.Tests/EventDecorations/` | In the game, from GK2 Mod Test Bench's panel (F4): Run on the row "GK2 Event Decorations" |
+| The in-game suite, 49 tests | `tools/GK2QOLMods.Tests/EventDecorations/` | In the game, from GK2 Mod Test Bench's panel (F4): Run on the row "GK2 Event Decorations" |
 | The truth table, 720 combinations of the settings in three seasons (2430 while a part had three choices) | `tests/HarmonyHarness-EventDecorations` | Offline (`tools/release-scans.sh`), .NET Framework, the built DLL's real patches on the game's real methods |
 | The mod's game code: one event gate, the members it patches | `tests/CecilScan-EventDecorations`, the dependency manifest (`tools/DepManifest verify`) | Offline, `release-scans.sh` |
 | No framework type outside `FrameworkLink`, every patch class listed | `tests/FrameworkScan` | Offline, `release-scans.sh` |
@@ -272,3 +273,34 @@ Still open: the suite without GK2 Mod Framework (the mod itself ran without it i
 another language set in the game; the walk-through by hand; the zombie head on a zombie (not seen: whether a zombie
 of the user's has head 1051 was not checked); the ghost's morning walk and a save made during it, loaded with
 Halloween off; the game's own Mods window line for the mod as a Workshop item (at the upload).
+
+**2026-11-19 and 20, version 1.0.1** (dates as day-month with 1.0.0's turned round, the date boxes' check, the ghost
+put home before a save). Three tests new, 49 in all:
+
+- "a settings file of 1.0.0 keeps its days" (`EdDateTests.Upgrade`): the mod's own start steps for the dates on
+  scratch settings files, nine files as 1.0.0 wrote them, each started three times, a first start and a later file;
+  and, read only, that the player's own file has the `DateForm` line.
+- "the date boxes take digits and the dash, and refuse what is no day of the year" (`EdWindowTests.DateBoxes`): the
+  open window's own two boxes: the filter key by key, twelve texts at the end of typing, a stored `11-1A` shown
+  whole and left alone. A test can't press keys: it calls the boxes' own handlers. A text the box is given from code
+  is not filtered (read from the game's text field), so real typing and pasting are a hand check.
+- "before a save is written, a ghost on its walk home or standing at that walk's end is put home; on its night walk
+  or anywhere else it is left" (`EdGhostTests.BeforeSave`): the ghost told its own events, the mod's handler of the
+  game's "a save is about to be written" called, that the mod is among those the game tells. No test writes a save.
+
+Every date in the other tests was turned round, with dates valid one way only (`24-10` taken, `10-24` and `11-30`
+refused); the offline truth table has the same nine files and ten typed texts (9,205 checks, in the release scans).
+
+Runs: 2026-11-19 22:22, every suite on the window library's own checkout before its push (253 tests in 4 suites):
+2,488 passed, 1 failed. The one was the new date-box test's own mistake: it put a value into the settings and read
+the box two frames later, and the window reads its rows' settings again on a timer of its own, not every frame; the
+test asks for that now (`OptionsWindow.TestRefresh`). GK2 Donkey API's 190 tests and Tech Tree Search's 7 passed on
+the changed library. 22:38, this suite alone on the committed library (`ef1762d`): 48 of 48 tests, 251 passed, 0
+failed. **2026-11-20 10:09, with the ghost's fix and its test: 49 of 49 tests, 262 passed, 0 failed, 0 warnings**
+(`20261120-100936.log`): the ghost left on a night leg 281 from home, put home from its walk home and from the
+village's edge, left 3 from the edge, still at home three seconds on.
+
+By hand, the user (2026-11-19): dates typed into the boxes of the dev build (`1-11` stored as `01-11`, `30-11`), the
+decorations up by them. Still open by hand: a real save with the fix listening (the keeper sleeping until morning)
+and a load of a save written during the ghost's walk home; the mod's start on a real settings file of 1.0.0 (the
+release rehearsal).

@@ -30,12 +30,13 @@ them then, and greys the areas and kinds whenever the decorations can't show:
 - **The mod adds nothing to your save.** The decorations are scenery the game adds at load, not saved objects, and
   the zombie head is a picture. The ghost is in every save from game 1.011 on, with or without the event, and the
   game saves where it stands, as any villager's place. Removing the mod returns Halloween to the game's dates.
-- **The ghost goes home.** When it's off, a ghost left standing in the village is sent home (`SendGhostHome`, cfg
-  only; checked when a save has loaded and every ten seconds). The game itself leaves it there when the save was made
-  during its walk home in the morning, after its own Halloween too.
-- **Before removing the mod**, if Halloween was on outside the game's dates: load your save, set Halloween to Never,
-  play on for a minute or two (the ghost ends a walk it is on, then goes home), save. A ghost that was out is home
-  then; without the mod nothing sends it home until the next Halloween (it only stands in the village).
+- **The ghost goes home.** The game saves when the keeper wakes up, the hour of the ghost's walk home, and a save
+  written during that walk loses its last step: the ghost then stands at the village's edge (the plain game does this
+  on its own Halloween days). The mod keeps that out of your saves: before a save is written, a ghost on its walk
+  home, or standing where that walk ends, is put home (since 1.0.1); nothing else it may be doing is touched. And while Halloween is off, a ghost found
+  standing in the village is sent home (checked when a save has loaded and every ten seconds). `SendGhostHome = false`
+  in the cfg switches both off.
+- **Removing the mod needs no care.** Nothing it does stays in a save that the plain game can't finish by itself.
 - **Later events.** If a game update adds another event (game 1.012 already holds Christmas and Easter food items, not
   obtainable yet), this version leaves it to the game: it shows on the game's own dates, as without the mod, and the
   mod names it once in the log. Its options come with a version of the mod written for it, once what the event

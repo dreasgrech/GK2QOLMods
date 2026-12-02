@@ -78,7 +78,7 @@ Everything is also in [i]BepInEx\config\dreas.gk2.eventdecorations.cfg[/i] in th
 
 [b]Game updates.[/b] Built for game 1.012.9. After a game update the mod checks the game's code at start. If the game changed or removed something the mod uses, the mod stays off until an updated version: the options' Status line and the log say so, and Halloween follows the game's dates meanwhile.
 
-[b]Unsubscribe.[/b] The game removes the mod's file on the next start. If you had Halloween on outside the game's dates, do this first: load your save, set Halloween to [b]Never[/b], play on for a minute or two and save. That sends the ghost home if it was out in the village; without the mod it would stand there until the next Halloween.
+[b]Unsubscribe.[/b] The game removes the mod's file on the next start. Your saves need nothing: they load in the plain game as they are.
 
 [b]Found a bug?[/b] Post it in the Discussions here and attach [i]BepInEx\LogOutput.log[/i] from the game folder right after the problem (each start rewrites it).
 

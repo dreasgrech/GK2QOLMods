@@ -156,6 +156,8 @@ namespace GK2QOLMods.Tests
                 bool inside = today >= 1024 && today <= 1107;
                 Test.Check(H.CustomWindow() == "24-10 to 07-11" && OnAgainstTheGame(inside) == inside,
                     $"24-10 to 07-11 is 24 October to 7 November (read as \"{H.CustomWindow()}\"); today ({Dm(now)}) is {(inside ? "inside" : "outside")} it, and Halloween is {(H.IsOn() ? "on" : "off")}");
+                string startLine = ED.Events.Describe();
+                Test.Check(startLine.Contains("24-10 to 07-11"), $"the log's start line names the dates the same way round: \"{startLine}\"");
                 yield return null;
 
                 // what isn't: said once in the log for each, the game's own dates used, and the window's line says why
@@ -278,6 +280,10 @@ namespace GK2QOLMods.Tests
                 Test.Check(!l.WasOld && l.Start == "01-11" && l.End == "05-12", $"a file that has the DateForm line (whatever it says) is not 1.0.0's: its dates stay \"{l.Start}\" and \"{l.End}\"");
                 Test.Check(ED.OldDates.Turned("02-29") == "29-02" && ED.OldDates.Turned("13-01") == null && ED.OldDates.Turned("") == null,
                     "one date turned: 02-29 becomes 29-02; 13-01 was no date in 1.0.0 and is not turned");
+                // the player's own file, read only: this start's one save wrote the line, so the next start leaves its dates
+                string own = EdRun.Cfg != null ? EdRun.Cfg.ConfigFilePath : null;
+                bool there = !string.IsNullOrEmpty(own) && System.IO.File.Exists(own);
+                Test.Check(there && !ED.OldDates.FileIsMonthDay(own), $"the player's own settings file ({(there ? "there" : "missing")}) has the DateForm line: the mod's start wrote it, and the next start won't take the file for 1.0.0's");
             }
             finally
             {

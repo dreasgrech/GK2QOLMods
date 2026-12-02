@@ -80,6 +80,7 @@ namespace GK2QOLMods.Tests
             s.Add(Ghost, "the ghost's script and its two rows in the balance hear what the Ghost setting says", EdGhostTests.Told);
             s.Add(Ghost, "told to start its evening, the ghost goes out only when the mod says Halloween, and its next step without takes it home", EdGhostTests.Walks);
             s.Add(Ghost, "a ghost left standing in the village while Halloween is off is sent home, and only then", EdGhostTests.SentHome);
+            s.Add(Ghost, "before a save is written, a ghost on its walk home or standing at that walk's end is put home; on its night walk or anywhere else it is left", EdGhostTests.BeforeSave);
 
             s.Add(Window, "the page: its tabs, its rows in order, its choices, its two lines", EdWindowTests.ThePage);
             s.Add(Window, "which rows are greyed when", EdWindowTests.Greyed);

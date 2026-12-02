@@ -71,6 +71,23 @@ Four bat/eyes VFX prefabs live in `WorldFxs/Halloween/` (`world_vfx_bats_left/ri
   `RT_spot`) is the flow's C# callback (`onFinishPath`), which is not saved. A save made during the morning walk
   home loads with the ghost walking to `village_brothers_jeffry_02`, where it then **stays** while the gate is off
   (in the vanilla game too, after 7 Nov). The mod fixes it (design point 5).
+  **Read again 2026-11-19, and closed at the save itself in 1.0.1.** The game writes a save in one place, when the
+  keeper wakes up (`EnergySystem.StopSleeping` -> `SaveSystem.Save`, its only caller in 1.012.9): in the morning,
+  the hour of this walk, so the state is not rare. `MovementComponent.onPathCompleteEvent` is serialized and
+  `onFinishPath` is not; after a load `Init` resumes the walk and `WgoData.OnPathComplete` fires the saved event,
+  on `Completion == Success` only. `go_home`'s walk has an empty event, the night walk's legs have `roll_action`
+  (the ghost's graph, read with `tools/game-bundles.py graph`: `roll_action` asks the gate and either walks on or
+  places the ghost at `RT_spot`; `go_home` is Stop GoTo, GoTo `village_brothers_jeffry_02`, then Set WGO Position
+  `RT_spot`; both daily rows of the balance have the condition `IsHalloweenEvent()`). So a ghost in a save is one
+  of: at home; on a night leg (mends itself in the plain game, at the leg's end); on its walk home (stays at the
+  village's edge: until the evening while the gate is on, until the next Halloween once it is off); standing on no
+  walk (stays the same way). Before the save is written the mod now puts home a ghost on its walk home (a walk
+  with no saved event that leads to `village_brothers_jeffry_02`) and one standing at that point on no walk; a
+  ghost walking or standing anywhere else is left, so nothing a later game has it do is cut short
+  (`GhostHome.BeforeSave`, on `SaveSystem.OnSaveWriteStarted`, raised at the top of `Save` before anything is
+  serialized): `ForceStop` drops the pending callback, `Position = home` is what the graph's own last node does.
+  Not seen by loading such a save: read from the code, and tested in the game by telling the ghost its events and
+  calling the handler.
 - **Head swap is display only:** all five `Resolve` sites only read it; `SkinPresetGK2.GetHeadPartForDisplay`
   builds a separate override part; the preset's head id (1051) is never changed.
 - Forcing Halloween on or off and later removing the mod leaves nothing behind, apart from the ghost case above
