@@ -213,3 +213,20 @@ grep -a -c -i -E "#now#|#today#|monthof|dayof\(|yearof|daysbetween" "<game>/Grav
 On a game update, re-run all of these. A new event shows up as a new `TemporaryEventDates` method, a new
 `ConditionalLoadContentPart` subclass, a new `cond=` entry in a scene config, or a new GameBalance row that calls an
 `Is*Event()` expression (the `words` scan alone misses GameBalance, which is a loose file, not a bundle).
+
+## Game 1.013 (2026-12-02): the ghost's script rewritten by the game
+
+Read with `tools/game-bundles.py graph` from both builds (docs/game-update-27081932.md). In 1.013 `go_home` is Stop
+GoTo, then the GoTo to `village_brothers_jeffry_02` **with `fireEventOnFinish` "went_home"** (a saved next step), and a
+new `went_home` event does Set WGO Position (`RT_spot`) and Set Direction; a new `StartEvent` waits 1 s and, when the
+gate says it is not Halloween, does Stop GoTo and Set WGO Position (`RT_spot`). So on 1.013 a save made during the walk
+home loads into a walk that ends at home, and a stray ghost is put home at every load while Halloween is off: the two
+states this mod repairs no longer arise from the game's own script.
+
+The mod's handling needs no change and stays, for saves made on earlier builds and as a guard:
+- `GhostHome.BeforeSave` returns for a walk that carries a saved next step, so on 1.013 it leaves the walk home to the
+  game (seen on the bench, 2026-12-02); a ghost standing at the village's edge on no walk (what a 1.012.9 save loaded
+  into) is still put home before the next save.
+- `GhostHome.Tick` (Halloween off, the ghost away from home and still) fires `roll_action`, which still ends in Set WGO
+  Position (`RT_spot`); the game's `StartEvent` does the same a second after a load, whichever comes first.
+- Both ask the same gate (`Flow_IsHalloweenEvent`), which the mod answers, so Halloween on Always keeps the ghost out.

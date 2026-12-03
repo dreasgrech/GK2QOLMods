@@ -11,6 +11,11 @@ Owned Count 1.0.4, Tech Search 1.0.0. Earlier changes are in git history and eac
 
 ### Unreleased
 
+- Built for game 1.013.4 (Steam build 27081932, 2026-12-02; `docs/game-update-27081932.md`): the game changed two
+  members the mod patches (`WgoData.GetCraftableMultiInventory`, `ZombieEquipmentInventoryWidgetData.UnequipToPlayer`),
+  so 1.1.6 runs on it with its storage switched off. Neither change asks anything of the patches; a build with the
+  new manifest works as before.
+
 - Audited against game 1.012.7 (Steam build 26624074, 2026-11-13; `docs/game-update-26624074.md`): nothing the mod uses
   changed.
 
@@ -29,6 +34,10 @@ Owned Count 1.0.4, Tech Search 1.0.0. Earlier changes are in git history and eac
 ## Built Count
 
 ### Unreleased
+
+- Built for game 1.013.4 (Steam build 27081932, 2026-12-02; `docs/game-update-27081932.md`): the one member the mod
+  patches, `UIBuildingWidget.Redraw`, gained a line for the game's new pin button. The postfix still fits; earlier
+  builds run with a warning line at start.
 
 - Audited against game 1.012.7 (Steam build 26624074, 2026-11-13; `docs/game-update-26624074.md`): nothing the mod uses
   changed.
@@ -56,6 +65,9 @@ Owned Count 1.0.4, Tech Search 1.0.0. Earlier changes are in git history and eac
 
 ### Unreleased
 
+- Audited against game 1.013.4 (Steam build 27081932, 2026-12-02; `docs/game-update-27081932.md`): nothing the mod
+  uses changed since 1.012.9. The Owned lines now also show on the game's new pinned recipes.
+
 - Audited against game 1.012.7 (Steam build 26624074, 2026-11-13; `docs/game-update-26624074.md`): the one game member
   the mod patches, `UITooltip.AddItemWidgets`, has new code (the sermon branch's early return became an `if`, and a line
   for the PR machine's items is added at the end). The postfix still fits; the mod runs on it with a warning line at
@@ -68,6 +80,26 @@ Owned Count 1.0.4, Tech Search 1.0.0. Earlier changes are in git history and eac
 - No LINQ (it allocates garbage in a Unity game, 2026-10-25): the dependency check at start (shared with every mod here) sorts and looks up without LINQ; the manifest it embeds is unchanged.
 
 ## Tech Tree Search
+
+### 1.1.1 (2026-12-03)
+
+- Built for game 1.013.4 (Steam build 27081932, 2026-12-02; `docs/game-update-27081932.md`): the game changed one
+  member the options window uses (`PlayerController.SetControlTakenType`, a new case for teleports); 1.1.0 runs on
+  it with a warning line at start.
+- **Fixed: on game 1.013 the game stuttered at every letter typed in the search box** (the user, 2026-12-03, in the
+  1.1.1 rehearsal: "the frame rate is dropping when i type a letter"). Measured with a dev-only timing line (since
+  removed): 98 to 185 ms inside `TechIndex.Find` a letter, 84 ms of it over 216 tech names and 97 ms over 436 unlock
+  names, nothing thrown, the rows under 5 ms. The cause is the game's: `LLBase.L` and `HasL` walk the language's
+  alias list (`aliases1.IndexOf`) at every call, the code the same in both builds, and on 1.013 a text costs 0.2 ms
+  (the bench of 2026-11-17 on 1.012.9: 23.8 ms a whole search; 1.013 reworked how the alchemy mixes fill that list,
+  the list itself not counted). The search asked the game for every name and every unlock at each letter. Now a
+  tech's texts are read once and kept (`TechIndex.TextsOf`; dropped when the game's language or its tech list is
+  another, a tech read again when its unlock list has another length), read ahead while the page is shown
+  (`TechIndex.Warm` from the box's `LateUpdate`, at most 1.5 ms a frame; a search before its end reads the rest
+  itself), and a tab's name is kept the same way. Measured after: 0.3 ms a letter, every frame at 8.3 ms. What the
+  game hides is still asked of the game at every search. New bench scenario "the techs' texts are read once and
+  kept: a search after that is quick" (every tech kept, reading ahead comes to its end, a full search under 4 ms).
+  Still there, not from the search: one long frame (about 70 ms) right after the first click into the box.
 
 ### 1.1.0 (2026-11-19)
 
@@ -181,6 +213,15 @@ Nothing changes for players.
 ## Event Decorations
 
 ### 1.0.1 (2026-11-20)
+
+- Built for game 1.013.4 (Steam build 27081932, 2026-12-02; `docs/game-update-27081932.md`): the game changed one
+  member the options window uses (`PlayerController.SetControlTakenType`), and this mod stops on changed game code
+  by default, so 1.0.0 is disabled on 1.013 until this build.
+
+- Game 1.013 rewrote the ghost's script: its walk home has a saved next step now and the game puts a stray ghost
+  home at each load while Halloween is off (`docs/seasonal-events.md`). The mod's handling needs no change: it leaves a
+  walk with a saved next step to the game and still repairs a save made on an earlier build. The bench scenario
+  "before a save is written" tells the two by what the walk carries (`EdGhostTests.BeforeSave`).
 
 Built for game 1.012.9, a day after 1.0.0, for two things the user found in its date boxes and one in its ghost ("i typed 11-1A to test it
 out and the mod let me do that, which seemed weird"; then: "change it from month-day to day-month and migrate any

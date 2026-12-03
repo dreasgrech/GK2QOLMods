@@ -103,7 +103,7 @@ patch, new features or settings the minor), in the mod's `Plugin.cs`, its csproj
 goes under the mod's **Unreleased** in `CHANGELOG.md` when it is made; at release that heading becomes the version and
 date, and the entry is the Nexus changelog text.
 
-The user commits and tags; the release notes name the game build (`26734308`, 1.012.9 as of 2026-11-18).
+The user commits and tags; the release notes name the game build (`27081932`, 1.013.4 as of 2026-12-02).
 
 ## 7. The zip and the Nexus page
 

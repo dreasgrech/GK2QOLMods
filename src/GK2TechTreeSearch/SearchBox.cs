@@ -393,10 +393,17 @@ namespace GK2TechTreeSearch
             RestoreInput();
         }
 
+        // The time a frame may spend reading techs' texts ahead (a tech's own texts are read whole: 1 to 3 ms for
+        // the largest on game 1.013).
+        private const double WarmMsAFrame = 1.5;
+
         private void LateUpdate()
         {
             try
             {
+                // While the page is shown: the techs' texts read ahead of the first search, a little each frame
+                // (TechIndex.Warm; nothing left to do once all are read).
+                TechIndex.Warm(WarmMsAFrame);
                 bool focused = input != null && input.isFocused;
                 if (focused && !inputSuspended)
                 {

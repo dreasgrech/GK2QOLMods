@@ -30,6 +30,61 @@ namespace GK2QOLMods.Tests
             s.Add(Search, "the results come best first: names that start with the query, names that hold it, then unlocks", BestFirst);
             s.Add(Search, "an empty query finds nothing", Empty);
             s.Add(Search, "with \"search what techs unlock\" off, no result comes from an unlock", UnlocksOff);
+            s.Add(Search, "the techs' texts are read once and kept: a search after that is quick", KeptTexts);
+        }
+
+        // Game 1.013 made each text asked of the game slow (0.2 ms: docs/game-update-27081932.md), and a search that
+        // asked for every name and unlock took 100 to 185 ms a typed letter (measured 2026-12-03). The mod reads a
+        // tech's texts once now (TechIndex.Warm ahead of the first search, a little each frame while the page shows).
+        private static IEnumerator KeptTexts()
+        {
+            if (GameBalance.Me?.techDefs == null || MainGame.Instance?.GameSave?.knowledgeSystem == null)
+            {
+                Test.Warn("the game's tech list or the save's knowledge isn't there");
+                yield break;
+            }
+            int frames = 0;
+            var reading = System.Diagnostics.Stopwatch.StartNew();
+            double longest = 0;
+            while (true)
+            {
+                var one = System.Diagnostics.Stopwatch.StartNew();
+                bool done = TechIndex.Warm(1.5);
+                longest = System.Math.Max(longest, one.Elapsed.TotalMilliseconds);
+                frames++;
+                if (done) break;
+                if (frames > 5000)
+                {
+                    Test.Check(false, "reading ahead never came to its end (5000 frames)");
+                    yield break;
+                }
+                yield return null;
+            }
+            int named = 0;
+            foreach (TechDef def in GameBalance.Me.techDefs)
+            {
+                if (def != null && !string.IsNullOrEmpty(def.id)) named++;
+            }
+            Test.Check(TechIndex.KeptTexts == named, $"every tech's texts are kept: {TechIndex.KeptTexts} of {named}");
+            Test.Info($"read ahead over {frames} frame(s), {reading.Elapsed.TotalMilliseconds:0} ms on the clock; the longest step took {longest:0.0} ms of its frame (already-read techs make this short)");
+            Test.Check(TechIndex.Warm(1.5), "asked again, reading ahead has nothing left to do");
+
+            bool was = GK2TechTreeSearch.Plugin.SearchUnlocks.Value;
+            try
+            {
+                GK2TechTreeSearch.Plugin.SearchUnlocks.Value = true;
+                const string nothing = "qzxjvk"; // matches no name, so every unlock of every visible tech is compared too
+                const int times = 20;
+                var watch = System.Diagnostics.Stopwatch.StartNew();
+                int hits = 0;
+                for (int k = 0; k < times; k++) hits += TechIndex.Find(nothing).Count;
+                double each = watch.Elapsed.TotalMilliseconds / times;
+                Test.Check(each < 4.0, $"a search over every name and unlock takes {each:0.00} ms with the texts kept (under 4 ms: half a frame at 120 a second; {hits} result(s))");
+            }
+            finally
+            {
+                GK2TechTreeSearch.Plugin.SearchUnlocks.Value = was;
+            }
         }
 
         private static IEnumerator Running()

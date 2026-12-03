@@ -14,8 +14,8 @@ it unlocks, and jump straight to it, on whichever tab it is.
 Enter (or a click) switches to the tech's tab, scrolls to it and frames its card. Hidden techs (the "?" cards) and
 tabs you haven't opened yet are never shown, so the search spoils nothing. Display only: nothing in the game changes.
 
-Version 1.1.0, built and audited against Steam game build 26734308, game 1.012.9 (Assembly-CSharp MVID `ff3601f5-…`,
-LazyBearTechnology `982a437a-…`; re-audit in `docs/game-update-26734308.md`). Design study: [`docs/tech-tree-search.md`](../../docs/tech-tree-search.md).
+Version 1.1.1, built and audited against Steam game build 27081932, game 1.013.4 (Assembly-CSharp MVID `ddc880f6-…`,
+LazyBearTechnology `9faad58a-…`; re-audit in `docs/game-update-27081932.md`). Design study: [`docs/tech-tree-search.md`](../../docs/tech-tree-search.md).
 
 - GUID: `dreas.gk2.techtreesearch` (until 1.0.1 the mod was GK2 Tech Search, `dreas.gk2.techsearch`: its settings file
   is copied to the new name on the first start, and if its `GK2TechSearch.dll` is still installed this one stays off and says so)

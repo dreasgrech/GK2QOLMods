@@ -267,30 +267,50 @@ namespace GK2QOLMods.Tests
                 ED.GhostHome.BeforeSave();
                 Test.Check(leg == Step && !g.AtHome && g.Busy && EdRun.Count(said, mark) == 0, $"a save while the ghost is on a leg of its night walk (its saved next step: \"{leg}\"): left walking, {g.FromHome:0} from home");
 
-                // the walk home: its end is not saved
+                // the walk home. Up to game 1.012.9 its end is not saved (the case the fix is for); since 1.013 the game's
+                // own script gives the walk a saved next step ("went_home", which sets the ghost home), so there the
+                // fix must leave the walk to the game. Told apart by what the walk carries, not by a version.
+                int saidBefore = 0; // the fix's lines so far, for the counts below
                 g.Data.FireEvent("go_home");
-                Wait homeward = Test.Until(() => g.Busy && string.IsNullOrEmpty(g.Data.MovementComponent.OnPathCompleteEvent), 10f);
+                Wait homeward = Test.Until(() => g.Busy || g.AtHome, 10f);
                 yield return homeward;
-                if (!homeward.Met || g.AtHome)
+                string homeStep = g.Data.MovementComponent.OnPathCompleteEvent;
+                if (!homeward.Met)
                 {
-                    Test.Warn($"the ghost couldn't be put on its walk home ({(g.Busy ? "walking" : "standing")}, {g.FromHome:0.0} from home, its saved next step \"{g.Data.MovementComponent.OnPathCompleteEvent}\"): not tested");
+                    Test.Warn($"the ghost couldn't be put on its walk home ({(g.Busy ? "walking" : "standing")}, {g.FromHome:0.0} from home, its saved next step \"{homeStep}\"): not tested");
                     yield break;
                 }
-                Test.Pass($"told the morning's go_home, the ghost walks to the village's edge with no saved next step, {g.FromHome:0} from home");
-                ED.Plugin.SendGhostHome.Value = false;
-                ED.GhostHome.BeforeSave();
-                bool leftByCfg = !g.AtHome && g.Busy;
-                ED.Plugin.SendGhostHome.Value = true;
-                ED.Plugin.Enabled.Value = false;
-                ED.GhostHome.BeforeSave();
-                bool leftWhenOff = !g.AtHome && g.Busy;
-                ED.Plugin.Enabled.Value = true;
-                Test.Check(leftByCfg && leftWhenOff && EdRun.Count(said, mark) == 0, $"a save during that walk with SendGhostHome = false in the cfg ({leftByCfg}) or the mod switched off ({leftWhenOff}): left as the game has it");
-                ED.GhostHome.BeforeSave();
-                Test.Check(g.AtHome && !g.Busy && EdRun.Count(said, mark) == 1, $"a save during the walk home: the ghost is put home first ({g.FromHome:0.0} from its home point, {(g.Busy ? "still walking" : "still")}), said once in the log");
-                Wait stirred = Test.Until(() => !g.AtHome || g.Busy, 3f);
-                yield return stirred;
-                Test.Check(!stirred.Met, "three seconds on it is still at home and still: nothing of the dropped walk came after");
+                if (g.AtHome || !string.IsNullOrEmpty(homeStep))
+                {
+                    if (g.Busy)
+                    {
+                        ED.GhostHome.BeforeSave();
+                        Test.Check(g.Busy && EdRun.Count(said, mark) == 0, $"a save during the walk home, which has a saved next step in this game (\"{homeStep}\"): left to the game, nothing said");
+                    }
+                    Wait byGame = Test.Until(() => g.AtHome && !g.Busy, 60f);
+                    yield return byGame;
+                    Test.Check(byGame.Met && EdRun.Count(said, mark) == 0, $"the game's own script takes the ghost home at the walk's end ({g.FromHome:0.0} from its home point, its saved next step was \"{homeStep}\"); the fix said nothing");
+                    if (!byGame.Met) yield break;
+                }
+                else
+                {
+                    Test.Pass($"told the morning's go_home, the ghost walks to the village's edge with no saved next step, {g.FromHome:0} from home");
+                    ED.Plugin.SendGhostHome.Value = false;
+                    ED.GhostHome.BeforeSave();
+                    bool leftByCfg = !g.AtHome && g.Busy;
+                    ED.Plugin.SendGhostHome.Value = true;
+                    ED.Plugin.Enabled.Value = false;
+                    ED.GhostHome.BeforeSave();
+                    bool leftWhenOff = !g.AtHome && g.Busy;
+                    ED.Plugin.Enabled.Value = true;
+                    Test.Check(leftByCfg && leftWhenOff && EdRun.Count(said, mark) == 0, $"a save during that walk with SendGhostHome = false in the cfg ({leftByCfg}) or the mod switched off ({leftWhenOff}): left as the game has it");
+                    ED.GhostHome.BeforeSave();
+                    Test.Check(g.AtHome && !g.Busy && EdRun.Count(said, mark) == 1, $"a save during the walk home: the ghost is put home first ({g.FromHome:0.0} from its home point, {(g.Busy ? "still walking" : "still")}), said once in the log");
+                    Wait stirred = Test.Until(() => !g.AtHome || g.Busy, 3f);
+                    yield return stirred;
+                    Test.Check(!stirred.Met, "three seconds on it is still at home and still: nothing of the dropped walk came after");
+                    saidBefore = 1;
+                }
 
                 // standing on no walk where the walk home ends, the village's edge (what a save made during that walk
                 // loaded into): put home too, whatever Halloween says. start_action places the ghost at that very
@@ -306,7 +326,7 @@ namespace GK2QOLMods.Tests
                     yield break;
                 }
                 ED.GhostHome.BeforeSave();
-                Test.Check(g.AtHome && !g.Busy && EdRun.Count(said, mark) == 2, $"a save while the ghost stands at the village's edge on no walk, its Halloween on: put home ({g.FromHome:0.0} from its home point), said in the log");
+                Test.Check(g.AtHome && !g.Busy && EdRun.Count(said, mark) == saidBefore + 1, $"a save while the ghost stands at the village's edge on no walk, its Halloween on: put home ({g.FromHome:0.0} from its home point), said in the log");
 
                 // standing anywhere else, on no walk: not the walk home's end, so not this fix's to move (a later game
                 // may have the ghost stand somewhere on purpose); left where it is
@@ -322,7 +342,7 @@ namespace GK2QOLMods.Tests
                     yield break;
                 }
                 ED.GhostHome.BeforeSave();
-                Test.Check(!g.AtHome && EdRun.Count(said, mark) == 2, $"a save while the ghost stands elsewhere in the village ({(g.Data.Position - edge).magnitude:0} from the edge): left where it stands, nothing said");
+                Test.Check(!g.AtHome && EdRun.Count(said, mark) == saidBefore + 1, $"a save while the ghost stands elsewhere in the village ({(g.Data.Position - edge).magnitude:0} from the edge): left where it stands, nothing said");
             }
             finally
             {

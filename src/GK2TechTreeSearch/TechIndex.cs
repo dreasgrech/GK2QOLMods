@@ -62,25 +62,26 @@ namespace GK2TechTreeSearch
             {
                 return hits;
             }
+            CheckTexts();
             foreach (TechDef def in GameBalance.Me.techDefs)
             {
                 if (def == null || string.IsNullOrEmpty(def.id) || knowledge.IsTechTabLocked(def.tab) || def.TechState == TechState.Hidden)
                 {
                     continue;
                 }
-                string name = LLBase.HasL(def.id) ? Plain(LLBase.L(def.id)) : null;
+                Texts t = TextsOf(def);
+                string name = t.Name;
                 if (name != null && ContainsAll(name, words))
                 {
                     hits.Add(new Hit { Def = def, Name = name, Rank = name.StartsWith(words[0], StringComparison.OrdinalIgnoreCase) ? 0 : 1 });
                     continue;
                 }
-                if (!Plugin.SearchUnlocks.Value || def.linkedEntityWidgetDatas == null)
+                if (!Plugin.SearchUnlocks.Value || t.Headers == null)
                 {
                     continue;
                 }
-                foreach (LinkedEntityWidgetData unlock in def.linkedEntityWidgetDatas)
+                foreach (string header in t.Headers)
                 {
-                    string header = Header(unlock);
                     if (header != null && ContainsAll(header, words))
                     {
                         hits.Add(new Hit { Def = def, Name = name ?? def.id, Via = header, Rank = 2 });
@@ -102,8 +103,99 @@ namespace GK2TechTreeSearch
 
         public static string TabName(TechTreeTab tab)
         {
-            return Plain(LLBase.L("tech_tab_" + tab));
+            CheckTexts();
+            if (!tabNames.TryGetValue(tab, out string name))
+            {
+                name = Plain(LLBase.L("tech_tab_" + tab));
+                tabNames[tab] = name;
+            }
+            return name;
         }
+
+        // The texts of a tech, read from the game once and kept: its name and its unlocks' names. Asking the game for
+        // a text costs a walk through its list of alias ids (LLBase.L and HasL: aliases1.IndexOf), and since game 1.013
+        // that list is long (the alchemy mixes): 0.2 ms a text, measured 2026-12-03, so a search that asked for every
+        // name and every unlock at each typed letter took 100 to 185 ms a letter. The texts change only with the game's
+        // language (everything is dropped then) and with the tech list itself (a tech's unlock list of another length is
+        // read again).
+        private sealed class Texts
+        {
+            public string Name;       // null: the game has no text for the tech's id
+            public string[] Headers;  // null: no unlock list; an entry is null where the unlock has no name
+            public int Unlocks;       // the unlock list's length when read
+        }
+
+        private static readonly Dictionary<TechDef, Texts> texts = new Dictionary<TechDef, Texts>();
+        private static readonly Dictionary<TechTreeTab, string> tabNames = new Dictionary<TechTreeTab, string>();
+        private static string textsLanguage;
+        private static List<TechDef> textsOfList;
+        private static int warmNext;
+
+        // Drops what was kept when the game's language or its tech list is another one.
+        private static void CheckTexts()
+        {
+            string lang = LLBase.CurrentLang;
+            List<TechDef> defs = GameBalance.Me?.techDefs;
+            if (!string.Equals(lang, textsLanguage, StringComparison.Ordinal) || !ReferenceEquals(defs, textsOfList))
+            {
+                texts.Clear();
+                tabNames.Clear();
+                textsLanguage = lang;
+                textsOfList = defs;
+                warmNext = 0;
+            }
+        }
+
+        private static Texts TextsOf(TechDef def)
+        {
+            int unlocks = def.linkedEntityWidgetDatas != null ? def.linkedEntityWidgetDatas.Count : -1;
+            if (texts.TryGetValue(def, out Texts t) && t.Unlocks == unlocks)
+            {
+                return t;
+            }
+            t = new Texts { Unlocks = unlocks, Name = LLBase.HasL(def.id) ? Plain(LLBase.L(def.id)) : null };
+            if (unlocks >= 0)
+            {
+                t.Headers = new string[unlocks];
+                for (int i = 0; i < unlocks; i++)
+                {
+                    t.Headers[i] = Header(def.linkedEntityWidgetDatas[i]);
+                }
+            }
+            texts[def] = t;
+            return t;
+        }
+
+        // Reads the techs' texts ahead of the first search, a little each frame (the box calls this while its page is
+        // shown): for at most the given time, from where the last call stopped. True once every tech is read. A search
+        // before that reads what it still needs itself. Only texts are read; what the game hides stays out of the
+        // results at each search, as before.
+        public static bool Warm(double budgetMs)
+        {
+            List<TechDef> defs = GameBalance.Me?.techDefs;
+            if (defs == null)
+            {
+                return false;
+            }
+            CheckTexts();
+            long until = System.Diagnostics.Stopwatch.GetTimestamp() + (long)(budgetMs * System.Diagnostics.Stopwatch.Frequency / 1000.0);
+            while (warmNext < defs.Count)
+            {
+                TechDef def = defs[warmNext++];
+                if (def != null && !string.IsNullOrEmpty(def.id))
+                {
+                    TextsOf(def);
+                }
+                if (System.Diagnostics.Stopwatch.GetTimestamp() >= until)
+                {
+                    break;
+                }
+            }
+            return warmNext >= defs.Count;
+        }
+
+        // For the tests: how many techs' texts are kept now.
+        internal static int KeptTexts => texts.Count;
 
         // The title of the unlock icon's tooltip (UITooltip.ShowLinkedEntity): an item, building, perk or formula
         // name. A pure localisation lookup; any surprise in one entry only skips that entry.

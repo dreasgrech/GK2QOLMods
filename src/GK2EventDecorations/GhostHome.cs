@@ -99,6 +99,9 @@ namespace GK2EventDecorations
         // stands on no walk where that walk ends (what such a save loaded into). No save made with the mod running
         // then holds the state, and removing the mod needs no care. Read from the game's code 2026-11-19 (docs/seasonal-events.md, "Save safety").
 
+        // Since game 1.013 rewrote the ghost's script (2026-12-02, docs/seasonal-events.md): the walk home carries a saved
+        // next step ("went_home") there, so the check below for a saved event leaves it to the game, and the game puts a
+        // stray ghost home at each load while Halloween is off. What follows still serves saves made on earlier builds.
         // Only the game's own walk home and its end are touched, told by where they lead: the point at the village's
         // edge that go_home walks to (and start_action places the ghost at). Anything else the ghost may be doing away
         // from home, now or in a later game (another walk without a saved next step, standing somewhere on purpose for

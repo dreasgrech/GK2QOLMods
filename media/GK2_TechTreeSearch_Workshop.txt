@@ -68,7 +68,7 @@ Everything is also in [i]BepInEx\config\dreas.gk2.techtreesearch.cfg[/i] in the 
 
 [b]Safe for your save.[/b] The mod writes nothing: no save data, no game rule. Saves made with it load without it.
 
-[b]Game updates.[/b] Built for game 1.012.9. After a game update the mod checks the game's code at start: if the game removed something it uses, the mod stops and the log says so; if the game only changed something, it runs and the log warns.
+[b]Game updates.[/b] Built for game 1.013.4. After a game update the mod checks the game's code at start: if the game removed something it uses, the mod stops and the log says so; if the game only changed something, it runs and the log warns.
 
 [b]Unsubscribe.[/b] The game removes the mod's file on the next start.
 
