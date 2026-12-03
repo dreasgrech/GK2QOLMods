@@ -83,6 +83,10 @@ Owned Count 1.0.4, Tech Search 1.0.0. Earlier changes are in git history and eac
 
 ### 1.1.1 (2026-12-03)
 
+Uploaded 2026-12-03 (`3969fdd`; the suite 18 passed, 0 failed; rehearsed from the zip over the user's settings with
+Saddle Up 0.17.4 beside it, log clean): Nexus mods/421 (the user's word) and the Workshop item 3839100125, updated
+13:22, checked through Steam's public API: 348,379 bytes, exactly the staged `workshop/GK2TechTreeSearch` files.
+
 - Built for game 1.013.4 (Steam build 27081932, 2026-12-02; `docs/game-update-27081932.md`): the game changed one
   member the options window uses (`PlayerController.SetControlTakenType`, a new case for teleports); 1.1.0 runs on
   it with a warning line at start.
@@ -212,7 +216,7 @@ Nothing changes for players.
 
 ## Event Decorations
 
-### 1.0.1 (2026-11-20)
+### 1.0.1 (2026-12-03)
 
 - Built for game 1.013.4 (Steam build 27081932, 2026-12-02; `docs/game-update-27081932.md`): the game changed one
   member the options window uses (`PlayerController.SetControlTakenType`), and this mod stops on changed game code

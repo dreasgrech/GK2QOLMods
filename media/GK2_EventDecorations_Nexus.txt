@@ -80,7 +80,7 @@ Otherwise (an older build), install the [url=https://www.nexusmods.com/site/mods
 [/list]
 [size=3][b]Safe for your save.[/b] The mod adds nothing to it. Saves made with it load without it.
 
-[b]Game updates.[/b] Built for game v1.012.9. After a game update the mod checks the game's code at start. If the game changed or removed something the mod uses, the mod stays off until an updated version: the options' Status line and the log say so, and Halloween follows the game's dates meanwhile.
+[b]Game updates.[/b] Built for game v1.013.4. After a game update the mod checks the game's code at start. If the game changed or removed something the mod uses, the mod stays off until an updated version: the options' Status line and the log say so, and Halloween follows the game's dates meanwhile.
 
 [b]Uninstall.[/b] Delete the folder [b]GK2EventDecorations[/b] from [i]BepInEx\plugins[/i]. Your saves need nothing: they load in the plain game as they are.
 
