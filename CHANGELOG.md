@@ -218,6 +218,10 @@ Nothing changes for players.
 
 ### 1.0.1 (2026-12-03)
 
+Uploaded 2026-12-03 (`551ba3a`; the suite 261 passed, 0 failed; rehearsed from the zip as an update over 1.0.0's
+settings, log clean): Nexus (the user's word) and the Workshop item 3842586770, updated 13:47, checked through Steam's
+public API: 496,104 bytes, exactly the staged `workshop/GK2EventDecorations` files. The first upload since 1.0.0.
+
 - Built for game 1.013.4 (Steam build 27081932, 2026-12-02; `docs/game-update-27081932.md`): the game changed one
   member the options window uses (`PlayerController.SetControlTakenType`), and this mod stops on changed game code
   by default, so 1.0.0 is disabled on 1.013 until this build.
