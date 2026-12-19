@@ -16,8 +16,9 @@ namespace GK2QOLMods.Tests
     // (Languages\<id>.csv). The files themselves are checked offline, line by line, by the window library's
     // tests/TranslationScan and l10n-sync --check (tools/release-scans.sh); here: that the deployed mod finds each
     // file, reads it without a complaint, and has a current line for every word it shows.
-    // The fonts are the game's, chosen by the game's own language, not by ours: whether every character has a glyph can
-    // only be asked in the language the game is in, so that check runs in that one, and says which it was.
+    // The fonts are the game's, chosen by the game's own language, not by ours: whether every character has a glyph is
+    // asked here in the language the game is in, and says which it was; EdLayoutTests sets the game to each of its
+    // languages in turn (unsaved) and asks it in every one.
     internal static class EdLanguageTests
     {
         private static List<string> Shipped(out string folder)

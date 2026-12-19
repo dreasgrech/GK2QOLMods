@@ -55,6 +55,16 @@ namespace GK2QOLMods.Tests
         private static Dictionary<ConfigEntryBase, object> found; // null outside a run
         private static bool saveOnSetWas;
         private static DateTime fileWrittenAt;
+        private static bool gameEventsWas = true;
+
+        // The game's own events switch (GameSettings.temporaryEventsEnabled, game 1.014): its Settings row while an event is on.
+        // Not saved here: the value only, as the game holds it in memory (its settings file is written when the player
+        // changes a setting, never by this run).
+        internal static bool GameEventsOn
+        {
+            get => GameSettings.Instance == null || GameSettings.Instance.temporaryEventsEnabled;
+            set { if (GameSettings.Instance != null) GameSettings.Instance.temporaryEventsEnabled = value; }
+        }
 
         internal static void HoldSettings()
         {
@@ -64,6 +74,10 @@ namespace GK2QOLMods.Tests
             saveOnSetWas = cfg.SaveOnConfigSet;
             cfg.SaveOnConfigSet = false;
             fileWrittenAt = File.Exists(cfg.ConfigFilePath) ? File.GetLastWriteTimeUtc(cfg.ConfigFilePath) : DateTime.MinValue;
+            // the game's own events switch (game 1.014): kept, on during the run (every rule here assumes the game's events are
+            // on unless a test switches them), and put back at the end
+            gameEventsWas = GameEventsOn;
+            GameEventsOn = true;
         }
 
         // The hold's end, also when the run is ended from outside: the mod listening again, every value back, the
@@ -80,6 +94,7 @@ namespace GK2QOLMods.Tests
             finally
             {
                 Cfg.SaveOnConfigSet = saveOnSetWas;
+                GameEventsOn = gameEventsWas;
                 found = null;
             }
         }
@@ -257,10 +272,22 @@ namespace GK2QOLMods.Tests
             ED.Events.Halloween.Mode.Value = ED.EventMode.On;
             ED.Events.Halloween.Start.Value = "";
             ED.Events.Halloween.End.Value = "";
-            foreach (ED.Halloween.Area a in ED.Halloween.Areas) a.Entry.Value = true;
-            foreach (ED.Halloween.Kind k in ED.Halloween.Kinds) k.Entry.Value = true;
+            foreach (ED.Area a in ED.Halloween.Areas) a.Entry.Value = true;
+            foreach (ED.Kind k in ED.Halloween.Kinds) k.Entry.Value = true;
             ED.Halloween.Glow.Value = true;
             ED.Halloween.BlockWay.Value = true;
+            // Christmas (game 1.014) out of the way: Never, its parts too, so no Halloween rule meets its table or its gate
+            ED.Christmas.Decorations.Value = ED.PieceMode.Off;
+            ED.Christmas.SantaHats.Value = ED.PieceMode.Off;
+            ED.Christmas.Snow.Value = ED.PieceMode.Off;
+            ED.Events.Christmas.Mode.Value = ED.EventMode.Off;
+            ED.Events.Christmas.Start.Value = "";
+            ED.Events.Christmas.End.Value = "";
+            foreach (ED.Area a in ED.Christmas.Areas) a.Entry.Value = true;
+            foreach (ED.Kind k in ED.Christmas.Kinds) k.Entry.Value = true;
+            ED.Christmas.Glow.Value = true;
+            ED.Christmas.BlockWay.Value = true;
+            GameEventsOn = true;
             Season(null);
         }
 

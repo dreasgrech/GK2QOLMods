@@ -2,8 +2,9 @@
 
 `GK2EventDecorations.dll` · GUID `dreas.gk2.eventdecorations` · config `BepInEx\config\dreas.gk2.eventdecorations.cfg`
 
-Choose when and how the game's Halloween shows. The game turns its temporary events on by the PC's date, and
-Halloween (24 October to 7 November) is the only one it has. With this mod Halloween has a mode:
+Choose when and how the game's Halloween and Christmas show. The game turns its temporary events on by the PC's date:
+Halloween (24 October to 7 November) and, since game 1.014, Christmas (17 December to 10 January). With this mod each
+has a mode (Halloween's below; Christmas's is the same, on its own tab):
 
 | Mode (window / cfg) | What happens |
 |---|---|
@@ -22,6 +23,21 @@ them then, and greys the areas and kinds whenever the decorations can't show:
 - **The ghost** that walks through the village at night.
 - **The Halloween zombie head** some zombies get.
 
+Christmas is three things too, each With Christmas or Never:
+
+- **Decorations**: Christmas trees, wreaths, bells, candles, garlands, other decorations and Santa's shadow passing
+  over the town, in the village, the port, the crossroads, your grounds, at the warehouse and inside your house, the
+  tavern, the restaurant, the barracks, the warehouse and the astrologer's tower (11 areas). Each **area** and each
+  **kind**, the **glow** (flames, lights, the trees' twinkling) and **walk-through** Christmas trees, as Halloween's.
+- **The Santa hats**: two zombie heads and two of the townsfolk wear them.
+- **The snow** on the day of Wrath each week. The game writes a snow day into the save (the weather and a player
+  parameter) and ends it by that parameter alone, so one already falling ends at its usual time whatever is set.
+
+**The game's own events switch** (game 1.014: a row in its Settings window, shown only while an event is on, one switch
+for both): an event left on By date with the game's dates follows it, as without the mod; Always, Never and your own
+dates are the mod's word and win over it. A change in the mod's options tells the game its events changed, as its own
+switch does: zombies on the ground or carried redraw their heads, and a snow day starts or ends by the game's own rows.
+
 - **Out of season nothing changes until you choose.** The default is By date: installed on any other day, the game
   looks as before. Set Halloween to Always for the decorations today.
 - **Changes apply at once.** The decorations go up or down as you change a setting, and areas, kinds, glow and
@@ -37,14 +53,14 @@ them then, and greys the areas and kinds whenever the decorations can't show:
   standing in the village is sent home (checked when a save has loaded and every ten seconds). `SendGhostHome = false`
   in the cfg switches both off.
 - **Removing the mod needs no care.** Nothing it does stays in a save that the plain game can't finish by itself.
-- **Later events.** If a game update adds another event (game 1.012 already holds Christmas and Easter food items, not
-  obtainable yet), this version leaves it to the game: it shows on the game's own dates, as without the mod, and the
-  mod names it once in the log. Its options come with a version of the mod written for it, once what the event
-  places, starts and saves has been read (as Halloween's was).
+- **Later events.** If a game update adds another event (game 1.012 already holds Easter food items, not obtainable
+  yet), this version leaves it to the game: it shows on the game's own dates, as without the mod, and the mod names it
+  once in the log. Its options come with a version of the mod written for it, once what the event places, starts and
+  saves has been read (as Halloween's and Christmas's were).
 - **Settings window.** The game's **Settings** window (main menu or ESC) has a **GK2 Event Decorations** row (press **Open**): an
   options window in the game's own look: **General** ("Mod enabled", a Status line, and an "On today" line saying
-  what of Halloween shows today) and the **Halloween** tab (its mode and own dates, then the headings
-  *Parts of the event*, *Areas* and *Kinds of decorations*); descriptions, Defaults, gamepad. The own dates are greyed
+  what of each event shows today) and the **Halloween** and **Christmas** tabs (each its mode and own dates, then the
+  headings *Parts of the event*, *Areas* and *Kinds of decorations*); descriptions, Defaults, gamepad. The own dates are greyed
   unless the mode is `Auto`, and everything but "Mod enabled" is greyed while that is off. A change applies at once, as from the
   cfg. The window code is shared with GK2 Donkey API and GK2 Tech Tree Search (`lib\GK2DreasUI`, a git submodule
   compiled into this DLL: nothing to install).
@@ -62,7 +78,7 @@ them then, and greys the areas and kinds whenever the decorations can't show:
 
 ```
 [General]
-Enabled = true               # off: Halloween follows the game's dates
+Enabled = true               # off: the events follow the game (its dates and its own events switch)
 DateForm = day-month         # written by the mod, leave it: a file without this line is 1.0.0's (month-day dates),
                              # and its two dates are turned round once so the same days stay set
 
@@ -82,6 +98,21 @@ Pumpkins, Garlands, Scarecrows, Pies, Plants, OtherProps, Bats (bats and glowing
 CandleGlow = true            # off: unlit
 BlockTheWay = true           # off: walk through them
 
+[Christmas]
+Mode = Auto                  # Auto / On / Off
+Start =                      # Auto only: own dates as day-month (empty: the game's 17-12)
+End =                        #                                   (empty: the game's 10-01); may wrap the new year
+Decorations = Event          # Event (with Christmas) / Off (never), the three parts
+SantaHats = Event
+Snow = Event                 # Off: no new snow day; one already falling ends at its usual time
+# Areas, true / false each:
+Village, Port, Crossroads, PlayerZone (your grounds), Warehouse, InteriorPlayerHouse (your house), InteriorTavern,
+InteriorPortClub (the restaurant), InteriorBarracks, InteriorWarehouse, InteriorStargazer (the astrologer's tower)
+# Kinds of decorations, true / false each:
+Trees, Wreaths, Bells, Candles, Garlands, OtherDecorations, SantaShadow
+CandleGlow = true            # off: unlit (flames, lights, the trees' twinkling)
+BlockTheWay = true           # off: walk through the Christmas trees
+
 [Safety]                     # the dependency check, as in every mod of this repo; cfg only (no row in the window)
 StopOnChangedGameCode = true # this mod: on by default, it stays off after a game update that changed its game code
 ```
@@ -90,8 +121,11 @@ StopOnChangedGameCode = true # this mod: on by default, it stays off after a gam
 
 The game asks `TemporaryEventDates.IsHalloweenEvent()` whenever it needs to know whether Halloween is on. The mod
 answers on three paths: the decorations' condition (`HalloweenConditionalLoadContentPart.ShouldLoad`, asked while a
-save loads), the zombie head table (`HalloweenHeadSkinOverride.Resolve`), and the gate itself for what is left, the
-event's scripts (the ghost's two daily triggers and its walking script). The game's own `ShouldLoad` and `Resolve` ask
+save loads), the zombie head table (since game 1.014 the shared `TemporaryEventHeadSkinOverride.Resolve`, before
+`HalloweenHeadSkinOverride.Resolve`), and the gate itself for what is left, the event's scripts (the ghost's two daily
+triggers and its walking script). Christmas the same way: `IsChristmasEvent()`, `ChristmasConditionalLoadContentPart.ShouldLoad`,
+the same head lookup (Halloween's table first, then Christmas's, as the game orders them, each by its own part), and
+the gate for the snow rows. The game's own `ShouldLoad` and `Resolve` ask
 that gate too, so when a part follows the game's dates they run with the gate bypassed: the game's real date check,
 never the ghost's setting. `tests/HarmonyHarness-EventDecorations` checks every combination of the settings. `Auto` asks the game's own date check, or the
 mod's dates. The decorations are one scenery content part the game keeps loaded; taking them down and putting them up

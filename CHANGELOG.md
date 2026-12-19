@@ -11,6 +11,9 @@ Owned Count 1.0.4, Tech Search 1.0.0. Earlier changes are in git history and eac
 
 ### Unreleased
 
+- Audited against game 1.014 (Steam build 27480838, 2026-12-18; `docs/game-update-27480838.md`): nothing the mod uses
+  changed. Its patched `UIMultiInventoryWindowData` gets a new caller, the Zombie list's equipment picker: a look in game.
+
 - Built for game 1.013.4 (Steam build 27081932, 2026-12-02; `docs/game-update-27081932.md`): the game changed two
   members the mod patches (`WgoData.GetCraftableMultiInventory`, `ZombieEquipmentInventoryWidgetData.UnequipToPlayer`),
   so 1.1.6 runs on it with its storage switched off. Neither change asks anything of the patches; a build with the
@@ -34,6 +37,8 @@ Owned Count 1.0.4, Tech Search 1.0.0. Earlier changes are in git history and eac
 ## Built Count
 
 ### Unreleased
+
+- Audited against game 1.014 (Steam build 27480838, 2026-12-18): nothing the mod uses changed.
 
 - Built for game 1.013.4 (Steam build 27081932, 2026-12-02; `docs/game-update-27081932.md`): the one member the mod
   patches, `UIBuildingWidget.Redraw`, gained a line for the game's new pin button. The postfix still fits; earlier
@@ -65,6 +70,8 @@ Owned Count 1.0.4, Tech Search 1.0.0. Earlier changes are in git history and eac
 
 ### Unreleased
 
+- Audited against game 1.014 (Steam build 27480838, 2026-12-18): nothing the mod uses changed.
+
 - Audited against game 1.013.4 (Steam build 27081932, 2026-12-02; `docs/game-update-27081932.md`): nothing the mod
   uses changed since 1.012.9. The Owned lines now also show on the game's new pinned recipes.
 
@@ -80,6 +87,14 @@ Owned Count 1.0.4, Tech Search 1.0.0. Earlier changes are in git history and eac
 - No LINQ (it allocates garbage in a Unity game, 2026-10-25): the dependency check at start (shared with every mod here) sorts and looks up without LINQ; the manifest it embeds is unchanged.
 
 ## Tech Tree Search
+
+### Unreleased
+
+- Audited against game 1.014 (Steam build 27480838, 2026-12-18): nothing the mod uses changed; 1.1.1 runs on it as it is.
+
+Development (2026-12-19): with the window library's submodule moved past `8197295`, the options window's Status row
+grows to its value (the library's info rows, Event Decorations' fix): only a long Status, after a start that went
+wrong, takes two lines; "Active" stays one row.
 
 ### 1.1.1 (2026-12-03)
 
@@ -215,6 +230,82 @@ Nothing changes for players.
 - First release, on GitHub (`dist/`): the search box, searching what techs unlock, the jump, the Mods-menu rows with GK2 Mod Framework.
 
 ## Event Decorations
+
+### 1.1.0 (2026-12-19)
+
+Built for game 1.014 (Steam 27480838, game 1.014.3, Unity 6000.3.30f1; `docs/game-update-27480838.md`), which stopped
+1.0.1 at start (the Halloween head table's methods it patched were gone). Christmas added in the same release (the
+user, 2026-12-18). Player notes: `docs/nexus/event-decorations-1.1.0-changelog.md` and
+`event-decorations-1.1.0-workshop-changenote.txt`. Settings carry over: 1.0.1's cfg keeps its sections and keys, and
+a `[Christmas]` section is added with its defaults.
+
+- **Christmas** (the game's new event, 17 December to 10 January): its own tab, built as Halloween's. Its mode (by the
+  game's dates or yours, always, never); its parts, each with Christmas or never: the decorations, the Santa hats (two
+  zombie heads and two of the townsfolk), the snow on the day of Wrath; the decorations by area (village, port,
+  crossroads, your grounds, warehouse; your house, tavern, restaurant, barracks, warehouse and astrologer inside) and by
+  kind (Christmas trees, wreaths, bells, candles, garlands, other decorations, Santa's shadow); candle flames and lights;
+  Christmas trees blocking the way. "On today" names both events. Read from the game: `docs/seasonal-events.md`,
+  "Game 1.014".
+- **The game's own events switch** (its Settings window, while an event is on): an event left on "By date" with the
+  game's dates follows it; the mod's "Always", "Never" and your own dates are the mod's word and win over it (the user,
+  2026-12-18).
+- A change in the mod's options now also tells the game its events changed, as its own switch does: zombies on the
+  ground or carried redraw their heads, and a snow day starts or ends by the game's own rows.
+- Halloween's zombie head through the game's new shared head lookup (`TemporaryEventHeadSkinOverride.Resolve`), with
+  Christmas's table after Halloween's as the game orders them; each table follows its own part only (with the ghost on
+  "Always", Halloween's table no longer comes through the gate into Christmas).
+- The options window: "On today" (and Status, after a start that went wrong) no longer runs into the row under it when
+  it takes two lines; its row grows to fit.
+- The new texts (the Christmas tab, its rows and descriptions: 68 lines) in the game's 10 other languages, translated
+  and proofread per language (2026-12-18); `TranslationScan` and the sync check green.
+
+Development: the decorations code serves both events (`DecorationSet`: part, groups, kinds, glow and blocker names per
+event); `EventParts.cs` (the shared area and kind), `Christmas.cs`, `EventHeads.cs`. The in-game suite: Christmas's gate,
+condition, hats and snow row in every combination; the two head tables together; its decorations in the world (every
+area, kind, Santa's shadow, glow, blocking); the run holds the game's events switch and puts Christmas on Never for the
+Halloween tests; the game's own events switch against the mod in the running game (By date follows it, Always and Never
+win). The offline truth table (`tests/HarmonyHarness-EventDecorations`) has Christmas's table and the game's
+switch on and off: 36,049 checks over 2,880 combinations, all passing; it reads which head table a decision went for
+from the game's own `lookupFailed` flags. `tests/CecilScan-EventDecorations` checks both events' gates, conditions and
+the new head classes. `tools/game-bundles.py`: the Unity version read from the game; a `mono` subcommand; an `odin` subcommand (a MonoBehaviour stored in Odin's binary format, decoded as a tree of named values:
+the baked dock points of the power sources were read with it).
+
+Development (2026-12-19): four in-game tests new. "In every language of the game, in its own font, every text of the
+window fits its box" (`EdLayoutTests`): the game's language switched to each of its 11 as its Settings window does
+(unsaved; the suite holds it, "the game's language"), the window opened in it, every tab measured with the window
+library's text-room measurer (`lib/GK2DreasUI/dev/TextRoom.cs`, linked alone into the test project): one-line texts at
+their smallest size, wrapped ones by height, the drawn text against its box, every description at 75%, every choice's
+word on its face and in its open list at 80%, the Defaults question, "On today" and Status in their longest cases made
+by the mod's own code (the long Status sentences of a start that went wrong a warning), and every character's glyph in
+its font (the glyph check in another language than the game's, open since 2026-11-19); the measures in
+`BepInEx\GK2-ed-text-room.tsv`. A group "Pictures" (`EdPictureTests`, the bench's panel hidden): Christmas's decorations
+area by area and Santa's shadow, the world camera itself stepped over each area (its CinemachineBrain off, whole pixels
+of what it renders into; the suite holds it, "the game's camera") and the views stitched, each area's group switched off
+against the same view shot twice; a townsperson in a Santa hat (head 124 or 660), skipped when none is loaded; the
+Christmas tab in English, German and Japanese cut from the screen; written to `BepInEx\GK2-ed-pictures\<time>\` with a
+`pictures.tsv`. The test project references `UnityEngine.ImageConversionModule` (PNG). It builds once the window
+library's submodule is moved to the commit that adds `dev/TextRoom.cs`.
+
+Development (2026-12-19, after the first run of those tests): the window library's info rows grow to their value (the
+library's commit after `8197295`; the submodule moves to it): the row as tall as its label or its value needs, the rows
+placed again when a refresh changes the value's lines. `EdLayoutTests` shows each case of "On today" and Status in its
+row (the row's value read from the case for the while, put back after and by the window's hold) and checks the drawn
+value inside its box, the box inside its row and every row of the tab under the one before, and the row's height back
+after; Status after a start that went wrong is a check now, no longer a warning (the warning was for the overflow known
+then). `EdPictureTests`: the views overlap by 4 pixels a side and only their inside is stitched (the screen's outermost
+line is drawn dark: dark seams in the first pictures), with a check that no seam line is darker than the lines around
+it; the limit of a stitched picture raised to 24 million pixels (Village pictured whole, 2x3 views at 1440p); each
+area's comparison at the view holding most of its group, three shots with the world held still (`EdCamera.Freeze`:
+`Time.timeScale` 0, the lights' flicker and the cloud shadows' wind scroll held, both on real time in the game's code,
+NGSS's temporal shadow jitter cleared; put back after and by the camera's hold) and counted only inside the group's own
+renderers' screen rects, the residual
+noise said per area; a new test "Santa's shadow" replaces the old "has an enabled renderer" check (nothing of it is
+drawn at rest, by design): its trigger's settings read and checked (5%, 50 to 60 s, "fire"), the flyover fired on
+Pivot's Animator, pictured while it crosses with the camera following it, then put back (the trigger cleared, the
+animator rebound, every transform and sprite as it was, the bells' sound stopped); the Santa hat test searches the
+townsfolk where the camera looks (the keeper's spot, then every view of each outdoor area) and pictures the first with
+head 124 or 660 it finds, skipping only when no area had one (the heads seen per area said). The test project also
+references `UnityEngine.AnimationModule`, `UnityEngine.ParticleSystemModule` and `Unity.Postprocessing.Runtime`.
 
 ### 1.0.1 (2026-12-03)
 

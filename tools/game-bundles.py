@@ -7,9 +7,15 @@ Subcommands:
   part <bundle>                    a SceneWgoContentPart: flags, wgo/wso/zone counts, GameObject names
   sceneconfig <bundle>             a GameSceneConfig: content refs, autoload flags, conditional loads
   scripts <bundle> <script-bundle> MonoBehaviour classes in a bundle, MonoScripts resolved from the second bundle
+  mono <bundle> [filter]           every MonoBehaviour's fields (typetree as JSON, 3000 characters at most), only those
+                                   whose JSON holds the filter text when one is given (an asset's table, a component's
+                                   settings; 1.014's head-swap tables were read this way)
   tree <bundle> [depth] [--names]  the GameObject hierarchy of a prefab bundle: per node its name, children, component
                                    kinds and how many objects/colliders lie below; --names also prints, per subtree,
                                    the object names below it grouped by prefix (to plan name-based filters)
+  odin <bundle> <word> [depth]    a MonoBehaviour stored in Odin's binary format (SerializedBytes): every node whose
+                                   own "id" string holds the word, decoded as a tree of named values (depth 4 by
+                                   default; WgoPartBakedDataCollection's dock points were read this way, 2026-12-18)
   loose <file> <word>              a word in a loose data file (relative to GraveyardKeeper2_Data, e.g.
                                    resources.assets = GameBalance; no typetrees there): object, script class, context
 
@@ -19,7 +25,6 @@ import argparse, collections, glob, json, os, re, sys, time, warnings
 from multiprocessing import Pool
 
 warnings.filterwarnings("ignore")
-UNITY_VERSION = "6000.3.9f1"
 SKIP_TYPES = ("Mesh", "Texture2D", "AudioClip", "Shader", "AnimationClip")
 
 
@@ -42,12 +47,23 @@ def bundle_dir(game):
     return d
 
 
+def unity_version(game):
+    # The bundles carry no Unity version of their own: the game's, from globalgamemanagers (it changes with game
+    # updates: 6000.3.9f1 until 1.013.5, 6000.3.30f1 since 1.014).
+    with open(os.path.join(game, "GraveyardKeeper2_Data", "globalgamemanagers"), "rb") as f:
+        m = re.search(rb"\d{4}\.\d+\.\d+f\d+", f.read(4096))
+    if not m:
+        sys.exit("no Unity version in globalgamemanagers")
+    return m.group().decode()
+
+
 def unitypy():
     try:
         import UnityPy
     except ImportError:
         sys.exit("UnityPy missing: pip install UnityPy")
-    UnityPy.config.FALLBACK_UNITY_VERSION = UNITY_VERSION
+    # set by main() before any worker process starts; the workers inherit the environment
+    UnityPy.config.FALLBACK_UNITY_VERSION = os.environ["GK2_UNITY_VERSION"]
     return UnityPy
 
 
@@ -186,6 +202,152 @@ def cmd_scripts(env):
         print(f"{v:5d} {k}")
 
 
+def cmd_mono(env, flt):
+    flt = flt.lower()
+    for o in env.objects:
+        if o.type.name != "MonoBehaviour":
+            continue
+        try:
+            t = o.read_typetree()
+        except Exception as e:
+            print("ERR", o.path_id, e)
+            continue
+        text = json.dumps(t, default=str)
+        if flt and flt not in text.lower():
+            continue
+        print("====", o.path_id, repr(t.get("m_Name", "")))
+        print(text[:3000])
+
+
+# Odin's binary format (Sirenix BinaryDataWriter), entry type bytes.
+_ODIN_FIXED = {15: 1, 16: 1, 17: 1, 18: 1, 19: 2, 20: 2, 21: 2, 22: 2, 23: 4, 24: 4, 25: 4, 26: 4, 27: 8, 28: 8,
+               29: 8, 30: 8, 31: 4, 32: 4, 33: 8, 34: 8, 35: 16, 36: 16, 37: 2, 38: 2, 41: 16, 42: 16, 43: 1, 44: 1}
+_ODIN_FMT = {15: "<b", 16: "<b", 17: "<B", 18: "<B", 19: "<h", 20: "<h", 21: "<H", 22: "<H", 23: "<i", 24: "<i",
+             25: "<I", 26: "<I", 27: "<q", 28: "<q", 29: "<Q", 30: "<Q", 31: "<f", 32: "<f", 33: "<d", 34: "<d",
+             43: "<?", 44: "<?"}
+
+
+def odin_tree(b):
+    """The node tree of an Odin binary blob: each node {"name", "type", "kids": [...]}, each value (name, value)."""
+    import struct
+    pos = 0
+    types = {}
+
+    def i32():
+        nonlocal pos
+        v = struct.unpack_from("<i", b, pos)[0]
+        pos += 4
+        return v
+
+    def text():
+        nonlocal pos
+        wide = b[pos]
+        pos += 1
+        n = i32()
+        size = n * (2 if wide else 1)
+        s = b[pos:pos + size].decode("utf-16-le" if wide else "latin-1")
+        pos += size
+        return s
+
+    def type_entry():
+        nonlocal pos
+        t = b[pos]
+        pos += 1
+        if t == 47:
+            tid = i32()
+            types[tid] = text()
+            return types[tid]
+        if t == 48:
+            return types.get(i32(), "?")
+        return None  # 46: no type
+
+    root = {"name": "", "type": "", "kids": []}
+    stack = [root]
+    while pos < len(b):
+        e = b[pos]
+        pos += 1
+        named = e in (1, 3, 9, 11, 13, 15, 17, 19, 21, 23, 25, 27, 29, 31, 33, 35, 37, 39, 41, 43, 45, 50)
+        name = text() if named else None
+        if e in (1, 2, 3, 4):
+            node = {"name": name, "type": type_entry(), "kids": []}
+            if e in (1, 2):
+                i32()  # the reference id
+            stack[-1]["kids"].append(node)
+            stack.append(node)
+        elif e in (5, 7):
+            if len(stack) > 1:
+                stack.pop()
+        elif e == 6:
+            pos += 8
+            node = {"name": "[]", "type": "array", "kids": []}
+            stack[-1]["kids"].append(node)
+            stack.append(node)
+        elif e == 8:
+            count, size = i32(), i32()
+            stack[-1]["kids"].append((name, f"<{count} x {size} bytes>"))
+            pos += count * size
+        elif e in (9, 10, 11, 12):
+            stack[-1]["kids"].append((name, f"ref {i32()}"))
+        elif e in (13, 14):
+            pos += 16
+            stack[-1]["kids"].append((name, "ref guid"))
+        elif e in _ODIN_FMT:
+            v = struct.unpack_from(_ODIN_FMT[e], b, pos)[0]
+            pos += _ODIN_FIXED[e]
+            stack[-1]["kids"].append((name, v))
+        elif e in _ODIN_FIXED:
+            pos += _ODIN_FIXED[e]
+            stack[-1]["kids"].append((name, "(value)"))
+        elif e in (39, 40, 50, 51):
+            stack[-1]["kids"].append((name, text()))
+        elif e in (45, 46):
+            stack[-1]["kids"].append((name, None))
+        elif e == 49:
+            break
+        else:
+            raise ValueError(f"unknown Odin entry {e} at byte {pos - 1}")
+    return root
+
+
+def _odin_print(node, depth, indent=""):
+    for k in node["kids"]:
+        if isinstance(k, tuple):
+            print(f"{indent}{k[0] if k[0] is not None else '-'} = {k[1]!r}")
+        else:
+            print(f"{indent}{k['name'] or '-'}: {(k['type'] or '').split(',')[0]}")
+            if depth > 1:
+                _odin_print(k, depth - 1, indent + "  ")
+            elif k["kids"]:
+                print(f"{indent}  ... {len(k['kids'])} entries")
+
+
+def cmd_odin(env, word, depth):
+    word = word.lower()
+    for o in env.objects:
+        if o.type.name != "MonoBehaviour":
+            continue
+        t = o.read_typetree()
+        raw = (t.get("serializationData") or {}).get("SerializedBytes")
+        if not raw:
+            continue
+        hits = []
+
+        def walk(n):
+            for k in n["kids"]:
+                if isinstance(k, dict):
+                    for v in k["kids"]:
+                        if isinstance(v, tuple) and v[0] == "id" and isinstance(v[1], str) and word in v[1].lower():
+                            hits.append(k)
+                            break
+                    walk(k)
+
+        walk(odin_tree(bytes(raw)))
+        for h in hits:
+            ident = next(v[1] for v in h["kids"] if isinstance(v, tuple) and v[0] == "id")
+            print(f"==== {t.get('m_Name', '')}: {ident}")
+            _odin_print(h, depth, "  ")
+
+
 def cmd_tree(env, depth, names):
     gos, tfs = {}, {}
     for o in env.objects:
@@ -281,11 +443,13 @@ def cmd_loose(path, word, before=500, after=500):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--game")
-    ap.add_argument("cmd", choices=("containers", "words", "graph", "part", "sceneconfig", "scripts", "loose", "tree"))
+    ap.add_argument("cmd", choices=("containers", "words", "graph", "part", "sceneconfig", "scripts", "loose", "tree",
+                                       "mono", "odin"))
     ap.add_argument("--names", action="store_true", help="tree: name groups below each node")
     ap.add_argument("args", nargs="*")
     a = ap.parse_args()
     game = game_dir(a.game)
+    os.environ["GK2_UNITY_VERSION"] = unity_version(game)
     if a.cmd == "loose":
         if len(a.args) != 2:
             sys.exit("usage: loose <file under GraveyardKeeper2_Data> <word>")
@@ -305,6 +469,14 @@ def main():
         sys.exit(f"usage: {a.cmd} <bundle file name>")
     if a.cmd == "tree":
         cmd_tree(load(bdir, a.args[0]), int(a.args[1]) if len(a.args) > 1 else 2, a.names)
+        return
+    if a.cmd == "odin":
+        if len(a.args) < 2:
+            sys.exit("usage: odin <bundle file name> <word> [depth]")
+        cmd_odin(load(bdir, a.args[0]), a.args[1], int(a.args[2]) if len(a.args) > 2 else 4)
+        return
+    if a.cmd == "mono":
+        cmd_mono(load(bdir, a.args[0]), a.args[1] if len(a.args) > 1 else "")
         return
     env = load(bdir, *a.args)
     {"graph": cmd_graph, "part": cmd_part, "sceneconfig": cmd_sceneconfig, "scripts": cmd_scripts}[a.cmd](env)

@@ -14,7 +14,7 @@ namespace GK2EventDecorations
     public class Plugin : BaseUnityPlugin
     {
         public const string Guid = "dreas.gk2.eventdecorations";
-        public const string Version = "1.0.1";
+        public const string Version = "1.1.0";
 
         // No pinned game build: at start GameDependencies compares every game member this DLL uses (the gk2deps.txt
         // manifest tools/DepManifest embedded after the build) with the installed game; docs/dependency-check.md.
@@ -32,7 +32,10 @@ namespace GK2EventDecorations
             typeof(TemporaryEventDates_IsHalloweenEvent_Patch),
             typeof(TemporaryEventDates_IsHalloweenEventDate_Patch),
             typeof(HalloweenConditionalLoadContentPart_ShouldLoad_Patch),
-            typeof(HalloweenHeadSkinOverride_Resolve_Patch),
+            typeof(TemporaryEventHeadSkinOverride_Resolve_Patch), // both events' heads (EventHeads.cs; game 1.014)
+            typeof(TemporaryEventDates_IsChristmasEvent_Patch),
+            typeof(TemporaryEventDates_IsChristmasEventDate_Patch),
+            typeof(ChristmasConditionalLoadContentPart_ShouldLoad_Patch),
             typeof(WorldData_AddMissingConditionalContent_Patch),
             typeof(InWorldSfxFilterController_ShouldEnable_Patch) // the window code's: the world muffled under the options window, as under the game's windows
         };
@@ -121,14 +124,15 @@ namespace GK2EventDecorations
         {
             UiOwner.OwnWords = () => EdWords.All;
             page = new SettingsPage(Guid, Config, "GK2 Event Decorations", "dreas",
-                "Choose when the game's temporary events show (Halloween): by the game's own dates or yours, every day, or never; and " +
-                "which of Halloween's decorations, ghost and zombie head, where.",
+                "Choose when the game's temporary events show (Halloween, Christmas): by the game's own dates or yours, every day, or never; and " +
+                "which of their decorations, ghost, zombie head, Santa hats and snow, where.",
                 StatusShown, numberSections: false);
             Enabled = Config.Bind("General", "Enabled", true,
                 "On: the events show as set on their tabs. Off: the game decides by its own dates, as without the mod; your " +
                 "settings are kept for when you switch it back on.");
             Events.Bind(Config); // Halloween's section: Mode, Start, End
             Halloween.Bind(Config); // Halloween's pieces, areas and kinds
+            Christmas.Bind(Config); // Christmas's pieces, areas and kinds (game 1.014)
             SendGhostHome = Config.Bind(Events.HalloweenName, "SendGhostHome", true,
                 "While Halloween is off, a ghost left standing in the village is sent home. The game loses the last step of " +
                 "the ghost's morning walk home when the save is made during it, and leaves the ghost in the village after the event. " +

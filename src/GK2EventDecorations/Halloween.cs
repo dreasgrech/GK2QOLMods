@@ -6,20 +6,11 @@ using LazyBearTechnology;
 
 namespace GK2EventDecorations
 {
-    // A part of Halloween: shown with the event, or never. There is no "always" for a part (taken out 2026-11-18): a
-    // part set to it showed while Halloween itself was off, and "Halloween: By date" beside decorations up all year
-    // read as a bug, twice, to the mod's own user. Halloween's mode says when; a part only says whether it takes part.
-    // Decorations all year without the ghost: Halloween on Always, the ghost on Never.
-    internal enum PieceMode
-    {
-        Event, // whatever the event's Mode says today
-        Off
-    }
-
     // Halloween's own settings: the three pieces the game ties to the event, and the decorations' areas and kinds.
     // The pieces are separate game paths (docs/seasonal-events.md, "What Halloween changes"): the decorations ask
-    // HalloweenConditionalLoadContentPart.ShouldLoad, the zombie head HalloweenHeadSkinOverride.Resolve, and the ghost's
-    // scripts the gate TemporaryEventDates.IsHalloweenEvent itself (its flow node and expression function).
+    // HalloweenConditionalLoadContentPart.ShouldLoad, the zombie head TemporaryEventHeadSkinOverride.Resolve (since game
+    // 1.014; HalloweenHeadSkinOverride.Resolve before, EventHeads.cs), and the ghost's scripts the gate
+    // TemporaryEventDates.IsHalloweenEvent itself (its flow node and expression function).
     internal static class Halloween
     {
         // One cfg section, so one tab of the options window per event: the mode and dates, the pieces, then the areas and
@@ -62,20 +53,6 @@ namespace GK2EventDecorations
 
         internal static ConfigEntry<bool> Glow;
         internal static ConfigEntry<bool> BlockWay;
-
-        internal sealed class Area
-        {
-            internal readonly string Key, Label, Text;
-            internal ConfigEntry<bool> Entry;
-            internal Area(string key, string label, string text) { Key = key; Label = label; Text = text; }
-        }
-
-        internal sealed class Kind
-        {
-            internal readonly string Key, Label, Text, Prefix;
-            internal ConfigEntry<bool> Entry;
-            internal Kind(string key, string label, string text, string prefix) { Key = key; Label = label; Text = text; Prefix = prefix; }
-        }
 
         internal static void Bind(ConfigFile config)
         {
@@ -139,42 +116,6 @@ namespace GK2EventDecorations
         // The gate's answer: what the game's Halloween scripts (the ghost) see.
         internal static bool ScriptsOn() => PieceOn(Ghost);
 
-        internal static Area AreaByKey(string key)
-        {
-            for (int i = 0; i < Areas.Count; i++)
-            {
-                if (Areas[i].Key == key)
-                {
-                    return Areas[i];
-                }
-            }
-            return null;
-        }
-
-        internal static Kind KindByKey(string key)
-        {
-            for (int i = 0; i < Kinds.Count; i++)
-            {
-                if (Kinds[i].Key == key)
-                {
-                    return Kinds[i];
-                }
-            }
-            return null;
-        }
-
-        internal static Kind KindOf(string objectName)
-        {
-            for (int i = 0; i < Kinds.Count; i++)
-            {
-                string p = Kinds[i].Prefix;
-                if (p != null && objectName.StartsWith(p, StringComparison.Ordinal))
-                {
-                    return Kinds[i];
-                }
-            }
-            return null;
-        }
     }
 
     // Both overloads of the gate: everything in the game calls the one without a date, which calls the other with
@@ -238,51 +179,6 @@ namespace GK2EventDecorations
                 return true;
             }
             __result = Halloween.DecorationsOn();
-            return false;
-        }
-
-        private static void Finalizer(bool __state)
-        {
-            if (__state)
-            {
-                Events.Bypass--;
-            }
-        }
-    }
-
-    // The zombie head: every head picture and every lying or carried zombie asks this (SkinPresetGK2, SkinChangerGK2,
-    // UIWorkerIcon, DropViewAtomMesh). On: the table's swap whatever the date; off: every head its own.
-    [HarmonyPatch(typeof(HalloweenHeadSkinOverride), nameof(HalloweenHeadSkinOverride.Resolve), new Type[] { typeof(int) })]
-    internal static class HalloweenHeadSkinOverride_Resolve_Patch
-    {
-        private static bool tableMissing;
-
-        // Untouched: the game's own Resolve runs; it asks the gate first, so bypassed, as ShouldLoad's above.
-        private static bool Prefix(int headId, ref int __result, out bool __state)
-        {
-            __state = false;
-            if (Halloween.Untouched(Halloween.ZombieHead))
-            {
-                Events.Bypass++;
-                __state = true;
-                return true;
-            }
-            if (!Halloween.PieceOn(Halloween.ZombieHead) || tableMissing)
-            {
-                __result = headId;
-                return false;
-            }
-            try
-            {
-                HalloweenHeadSkinOverride table = LazySingletonSO<HalloweenHeadSkinOverride>.Instance;
-                __result = table != null ? table.Replace(headId) : headId;
-            }
-            catch (Exception e)
-            {
-                tableMissing = true;
-                Plugin.Log.LogWarning($"The game's Halloween head table could not be read; zombie heads stay as they are. {e.GetType().Name}: {e.Message}");
-                __result = headId;
-            }
             return false;
         }
 

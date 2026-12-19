@@ -23,6 +23,12 @@ namespace GK2EventDecorations
             "the \"On today\" line: the ghost walks tonight (an item of the same list)");
         internal static readonly Word TodayZombieHead = new Word("today.zombie_head", "zombie head",
             "the \"On today\" line: zombies get the Halloween head today (an item of the same list)");
+        internal static readonly Word TodaySantaHats = new Word("today.santa_hats", "Santa hats",
+            "the \"On today\" line: zombies and two of the townsfolk wear Santa hats today (an item of a list after \"Christmas:\"; \"Santa\" capitalised as a name)");
+        internal static readonly Word TodaySnow = new Word("today.snow", "snow",
+            "the \"On today\" line: snow can fall today (on the day of Wrath; an item of the same list)");
+        internal static readonly Word TodayTwoEvents = new Word("today.two_events", "{0}; {1}",
+            "the \"On today\" line: the two events' parts joined, e.g. \"Halloween: off; Christmas: decorations, Santa hats, snow\"; {0} and {1}: one event's part each");
         internal static readonly Word TodayAnd = new Word("today.and", "{0}, {1}",
             "the \"On today\" line: how two items of the list are joined, e.g. \"decorations, ghost\"; {0} and {1}: items (or a list so far and the next item)");
         internal static readonly Word TodayNote = new Word("today.with_note", "{0} ({1})",
@@ -58,7 +64,7 @@ namespace GK2EventDecorations
 
         internal static readonly List<Word> All = new List<Word>
         {
-            TodayEvent, TodayOff, TodayDecorations, TodayGhost, TodayZombieHead, TodayAnd, TodayNote, TodayDatesDontCount, TodayGameDates,
+            TodayEvent, TodayOff, TodayDecorations, TodayGhost, TodayZombieHead, TodaySantaHats, TodaySnow, TodayTwoEvents, TodayAnd, TodayNote, TodayDatesDontCount, TodayGameDates,
             StatusActive, StatusOff, StatusNotStarted, StatusCheckFailed, StatusMissing, StatusChangedStop, StatusChangedRun, StatusPatchFailed
         };
     }

@@ -65,10 +65,11 @@ namespace GK2QOLMods.Tests
             var pairs = new List<int[]>();
             HalloweenHeadSkinOverride table = LazySingletonSO<HalloweenHeadSkinOverride>.Instance;
             if (table == null) return pairs;
-            FieldInfo list = AccessTools.Field(typeof(HalloweenHeadSkinOverride), "headReplacements");
-            if (list != null && list.GetValue(table) is List<HalloweenHeadSkinOverride.HeadReplacement> rows)
+            // the list is the base class's since game 1.014 (EventHeadSkinOverride<T>, shared with Christmas's table)
+            FieldInfo list = AccessTools.Field(typeof(EventHeadSkinOverride<HalloweenHeadSkinOverride>), "headReplacements");
+            if (list != null && list.GetValue(table) is List<HeadSkinReplacement> rows)
             {
-                foreach (HalloweenHeadSkinOverride.HeadReplacement r in rows)
+                foreach (HeadSkinReplacement r in rows)
                 {
                     if (r.sourceHeadId != r.displayHeadId) pairs.Add(new[] { r.sourceHeadId, r.displayHeadId });
                 }
@@ -176,11 +177,16 @@ namespace GK2QOLMods.Tests
                             bool l = condition.ShouldLoad();
                             load.Take(l == Piece(dv), at, $"told {l}");
                             closed.Take(ED.Events.Bypass == 0, at, $"after ShouldLoad: {ED.Events.Bypass}");
-                            int r = HalloweenHeadSkinOverride.Resolve(head);
-                            swap.Take(r == (Piece(hv) ? shown : head), at, $"shown as {r}");
+                            // the head (game 1.014: one lookup for both events). Christmas is on Never with the mod on
+                            // (EdRun.Arrange); with the mod off the game's own order: Halloween's table when Halloween is
+                            // in, else Christmas's when Christmas is in (today's real date can be so: 18 December)
+                            bool christmasGame = !en && ED.Events.GameDates(ED.Events.Christmas);
+                            int want = Piece(hv) ? shown : christmasGame ? EventHeadSkinOverride<ChristmasHeadSkinOverride>.ReplaceHead(head) : head;
+                            int r = TemporaryEventHeadSkinOverride.Resolve(head);
+                            swap.Take(r == want, at, $"shown as {r}, expected {want}");
                             closed.Take(ED.Events.Bypass == 0, at, $"after Resolve: {ED.Events.Bypass}");
-                            string i = HalloweenHeadSkinOverride.ResolveDropIconId(head.ToString("D4"));
-                            icon.Take(i == (Piece(hv) ? shown : head).ToString("D4"), at, $"\"{i}\"");
+                            string i = TemporaryEventHeadSkinOverride.ResolveDropIconId(head.ToString("D4"));
+                            icon.Take(i == want.ToString("D4"), at, $"\"{i}\", expected \"{want:D4}\"");
                             if (rows)
                             {
                                 bool s = startRow.condition.EvaluateBool(), h = homeRow.condition.EvaluateBool();
@@ -188,13 +194,16 @@ namespace GK2QOLMods.Tests
                             }
 
                             // what the options window says
-                            string line = ED.OptionsPage.Today();
+                            // its Halloween half (the line names both events: "Halloween: ...; Christmas: ...")
+                            string whole = ED.OptionsPage.Today();
+                            int split = whole.IndexOf("; Christmas", StringComparison.Ordinal);
+                            string line = split < 0 ? whole : whole.Substring(0, split);
                             bool datesNote = en && m == ED.EventMode.Auto && (d.Name == "first day only" || d.Name == "not a date");
                             bool nothing = !Piece(dv) && !Piece(gv) && !Piece(hv);
                             bool lineOk = line.Contains("decorations") == Piece(dv) && line.Contains("ghost") == Piece(gv) && line.Contains("zombie head") == Piece(hv) &&
                                           line.StartsWith("Halloween: off", StringComparison.Ordinal) == nothing && line.Contains("don't count") == datesNote &&
-                                          line.EndsWith("(the game's own dates)", StringComparison.Ordinal) == !en;
-                            today.Take(lineOk, at, $"\"{line}\"");
+                                          whole.EndsWith("(the game's own dates)", StringComparison.Ordinal) == !en && split >= 0;
+                            today.Take(lineOk, at, $"\"{whole}\"");
                         }
                         // 8 combinations a frame; and no frame passes with the ghost's scripts hearing Halloween (the
                         // game's own evening row could start its walk): the ghost is on Never here, so the mod on
@@ -271,21 +280,21 @@ namespace GK2QOLMods.Tests
                     ED.Halloween.Decorations.Value = ED.PieceMode.Event;
                     ED.Halloween.ZombieHead.Value = ED.PieceMode.Event;
                     yield return Test.Frames(2);
-                    Test.Check(Deaf() && condition.ShouldLoad() && EdWorld.Up && HalloweenHeadSkinOverride.Resolve(head) == shown,
-                        $"{when}, the ghost on Never: its scripts hear no Halloween ({Deaf()}), and the decorations are still asked for at a load ({condition.ShouldLoad()}) and up ({EdWorld.Up}), head {head} still shown as {HalloweenHeadSkinOverride.Resolve(head)}");
+                    Test.Check(Deaf() && condition.ShouldLoad() && EdWorld.Up && TemporaryEventHeadSkinOverride.Resolve(head) == shown,
+                        $"{when}, the ghost on Never: its scripts hear no Halloween ({Deaf()}), and the decorations are still asked for at a load ({condition.ShouldLoad()}) and up ({EdWorld.Up}), head {head} still shown as {TemporaryEventHeadSkinOverride.Resolve(head)}");
 
                     // (from here no frame passes: the ghost's scripts hear Halloween)
                     // the decorations on Never, the ghost and the head with Halloween
                     ED.Halloween.Decorations.Value = ED.PieceMode.Off;
                     ED.Halloween.Ghost.Value = ED.PieceMode.Event;
-                    Test.Check(Heard() && !condition.ShouldLoad() && !EdWorld.Up && HalloweenHeadSkinOverride.Resolve(head) == shown,
-                        $"{when}, the decorations on Never: they are down ({!EdWorld.Up}) and not asked for at a load ({!condition.ShouldLoad()}), the ghost's scripts still hear Halloween ({Heard()}), head {head} still shown as {HalloweenHeadSkinOverride.Resolve(head)}");
+                    Test.Check(Heard() && !condition.ShouldLoad() && !EdWorld.Up && TemporaryEventHeadSkinOverride.Resolve(head) == shown,
+                        $"{when}, the decorations on Never: they are down ({!EdWorld.Up}) and not asked for at a load ({!condition.ShouldLoad()}), the ghost's scripts still hear Halloween ({Heard()}), head {head} still shown as {TemporaryEventHeadSkinOverride.Resolve(head)}");
 
                     // the head on Never, the ghost and the decorations with Halloween
                     ED.Halloween.ZombieHead.Value = ED.PieceMode.Off;
                     ED.Halloween.Decorations.Value = ED.PieceMode.Event;
-                    Test.Check(HalloweenHeadSkinOverride.Resolve(head) == head && Heard() && condition.ShouldLoad() && EdWorld.Up,
-                        $"{when}, the zombie head on Never: head {head} is shown as itself ({HalloweenHeadSkinOverride.Resolve(head)}), the ghost's scripts still hear Halloween ({Heard()}), the decorations are up ({EdWorld.Up})");
+                    Test.Check(TemporaryEventHeadSkinOverride.Resolve(head) == head && Heard() && condition.ShouldLoad() && EdWorld.Up,
+                        $"{when}, the zombie head on Never: head {head} is shown as itself ({TemporaryEventHeadSkinOverride.Resolve(head)}), the ghost's scripts still hear Halloween ({Heard()}), the decorations are up ({EdWorld.Up})");
                     ED.Halloween.Ghost.Value = ED.PieceMode.Off;
                     ED.Halloween.Decorations.Value = ED.PieceMode.Off;
                     yield return Test.Frames(2);
@@ -311,30 +320,30 @@ namespace GK2QOLMods.Tests
                     yield break;
                 }
                 int head = heads[0][0], shown = heads[0][1];
-                Test.Check(HalloweenHeadSkinOverride.Resolve(head) == head && !HalloweenHeadSkinOverride.IsReplaced(head), $"Halloween on Always, the zombie head on Never: head {head} is shown as itself");
+                Test.Check(TemporaryEventHeadSkinOverride.Resolve(head) == head && !TemporaryEventHeadSkinOverride.IsReplaced(head), $"Halloween on Always, the zombie head on Never: head {head} is shown as itself");
                 ED.Halloween.ZombieHead.Value = ED.PieceMode.Event;
                 var wrong = new List<string>();
                 foreach (int[] p in heads)
                 {
-                    if (HalloweenHeadSkinOverride.Resolve(p[0]) != p[1] || !HalloweenHeadSkinOverride.IsReplaced(p[0]) || HalloweenHeadSkinOverride.ResolveDropIconId(p[0].ToString("D4")) != p[1].ToString("D4"))
-                        wrong.Add($"{p[0]} shown as {HalloweenHeadSkinOverride.Resolve(p[0])}, not {p[1]}");
+                    if (TemporaryEventHeadSkinOverride.Resolve(p[0]) != p[1] || !TemporaryEventHeadSkinOverride.IsReplaced(p[0]) || TemporaryEventHeadSkinOverride.ResolveDropIconId(p[0].ToString("D4")) != p[1].ToString("D4"))
+                        wrong.Add($"{p[0]} shown as {TemporaryEventHeadSkinOverride.Resolve(p[0])}, not {p[1]}");
                 }
                 Test.Check(wrong.Count == 0, $"with Halloween, Halloween on Always: {heads.Count - wrong.Count} of the table's {heads.Count} head(s) shown as its Halloween head, its lying zombie's picture too{EdWorld.Some(wrong)}");
                 const int other = 987654;
-                Test.Check(HalloweenHeadSkinOverride.Resolve(other) == other && !HalloweenHeadSkinOverride.IsReplaced(other) && HalloweenHeadSkinOverride.ResolveDropIconId("abc") == "abc" && HalloweenHeadSkinOverride.ResolveDropIconId("") == "",
+                Test.Check(TemporaryEventHeadSkinOverride.Resolve(other) == other && !TemporaryEventHeadSkinOverride.IsReplaced(other) && TemporaryEventHeadSkinOverride.ResolveDropIconId("abc") == "abc" && TemporaryEventHeadSkinOverride.ResolveDropIconId("") == "",
                     "a head the table doesn't name is shown as itself, and a picture name that isn't a head is left as it is");
                 yield return null;
 
                 ED.Events.Halloween.Mode.Value = ED.EventMode.Off;
-                Test.Check(HalloweenHeadSkinOverride.Resolve(head) == head, "with Halloween, Halloween on Never: shown as itself");
+                Test.Check(TemporaryEventHeadSkinOverride.Resolve(head) == head, "with Halloween, Halloween on Never: shown as itself");
                 ED.Events.Halloween.Mode.Value = ED.EventMode.Auto;
                 EdRun.Season(true);
-                bool said1 = EdRun.SeasonNow, swapped1 = HalloweenHeadSkinOverride.Resolve(head) == shown;
+                bool said1 = EdRun.SeasonNow, swapped1 = TemporaryEventHeadSkinOverride.Resolve(head) == shown;
                 ED.Halloween.ZombieHead.Value = ED.PieceMode.Off;
-                bool neverInSeason = HalloweenHeadSkinOverride.Resolve(head) == head;
+                bool neverInSeason = TemporaryEventHeadSkinOverride.Resolve(head) == head;
                 ED.Halloween.ZombieHead.Value = ED.PieceMode.Event;
                 EdRun.Season(false);
-                bool said2 = EdRun.SeasonNow, swapped2 = HalloweenHeadSkinOverride.Resolve(head) == shown;
+                bool said2 = EdRun.SeasonNow, swapped2 = TemporaryEventHeadSkinOverride.Resolve(head) == shown;
                 Test.Check(swapped1 == said1 && swapped2 == said2 && neverInSeason,
                     $"with Halloween, Halloween by date: swapped when the game's dates say Halloween (they say {said1}: swapped {swapped1}; they say {said2}: swapped {swapped2}); on Never it is shown as itself then too ({neverInSeason})");
             }

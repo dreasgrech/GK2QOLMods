@@ -18,9 +18,18 @@ namespace GK2EventDecorations
         // The window's words for the choices, saying what each does (2026-11-15: "On" beside "Auto" read as "enabled", and a
         // part left on On showed the decorations out of season). The cfg keeps its values; each description names both.
         private static readonly string[] ModeLabels = { "By date", "Always", "Never" };          // EventMode Auto, On, Off
-        private static readonly string[] PieceLabels = { "With Halloween", "Never" };            // PieceMode Event, Off
+        private static readonly string[] HalloweenPieceLabels = { "With Halloween", "Never" };   // PieceMode Event, Off
+        private static readonly string[] ChristmasPieceLabels = { "With Christmas", "Never" };
         internal const string DateChars = "0123456789-";
         internal const int DateLength = 5;
+
+        // A part of an event: its cfg key, its row's label, its entry (for the description).
+        private struct Piece
+        {
+            internal string Key, Label;
+            internal ConfigEntry<PieceMode> Entry;
+            internal Piece(string key, string label, ConfigEntry<PieceMode> entry) { Key = key; Label = label; Entry = entry; }
+        }
 
         internal static void Declare(SettingsPage page)
         {
@@ -31,43 +40,26 @@ namespace GK2EventDecorations
 
             // The Halloween tab: its mode and own dates, then its parts, the areas and the decorations under headings.
             // Not a row: SendGhostHome (a fix for the game's lost walk home, on by default; the cfg can switch it off).
-            EventRows(page, Events.Halloween, "Halloween");
-            string h = Events.HalloweenName;
-            page.Heading(h, "Parts of the event");
-            page.Choice(h, "Decorations", PieceMode.Event, "Decorations", Halloween.Decorations.Description.Description, labels: PieceLabels);
-            page.Choice(h, "Ghost", PieceMode.Event, "Ghost walking at night", Halloween.Ghost.Description.Description, labels: PieceLabels);
-            page.Choice(h, "ZombieHead", PieceMode.Event, "Halloween zombie head", Halloween.ZombieHead.Description.Description, labels: PieceLabels);
-            page.Heading(h, "Areas");
-            for (int i = 0; i < Halloween.Areas.Count; i++)
-            {
-                Halloween.Area a = Halloween.Areas[i];
-                page.Toggle(h, a.Key, true, a.Label, a.Entry.Description.Description);
-            }
-            page.Heading(h, "Kinds of decorations");
-            for (int i = 0; i < Halloween.Kinds.Count; i++)
-            {
-                Halloween.Kind k = Halloween.Kinds[i];
-                page.Toggle(h, k.Key, true, k.Label, k.Entry.Description.Description);
-            }
-            page.Toggle(h, "CandleGlow", true, "Candle and lantern glow", Halloween.Glow.Description.Description);
-            page.Toggle(h, "BlockTheWay", true, "Decorations block the way", Halloween.BlockWay.Description.Description);
+            EventTab(page, Events.Halloween, "Halloween", HalloweenPieceLabels,
+                new[]
+                {
+                    new Piece("Decorations", "Decorations", Halloween.Decorations),
+                    new Piece("Ghost", "Ghost walking at night", Halloween.Ghost),
+                    new Piece("ZombieHead", "Halloween zombie head", Halloween.ZombieHead)
+                },
+                Halloween.Areas, Halloween.Kinds, Halloween.Glow, "Candle and lantern glow", Halloween.BlockWay, "Decorations block the way",
+                Halloween.EventOff, Halloween.DecorationsCanShow);
 
-            // Halloween Off: its parts are off too, so their rows are greyed (the mode row says why); the areas and kinds
-            // greyed too while the decorations can't show at all (the event Off, or the decorations piece Off).
-            Func<bool> eventNotOff = () => !Halloween.EventOff();
-            page.EnableWhen(h, "Decorations", eventNotOff);
-            page.EnableWhen(h, "Ghost", eventNotOff);
-            page.EnableWhen(h, "ZombieHead", eventNotOff);
-            for (int i = 0; i < Halloween.Areas.Count; i++)
-            {
-                page.EnableWhen(h, Halloween.Areas[i].Key, Halloween.DecorationsCanShow);
-            }
-            for (int i = 0; i < Halloween.Kinds.Count; i++)
-            {
-                page.EnableWhen(h, Halloween.Kinds[i].Key, Halloween.DecorationsCanShow);
-            }
-            page.EnableWhen(h, "CandleGlow", Halloween.DecorationsCanShow);
-            page.EnableWhen(h, "BlockTheWay", Halloween.DecorationsCanShow);
+            // The Christmas tab (game 1.014), built as Halloween's (the user, 2026-12-18).
+            EventTab(page, Events.Christmas, "Christmas", ChristmasPieceLabels,
+                new[]
+                {
+                    new Piece("Decorations", "Decorations", Christmas.Decorations),
+                    new Piece("SantaHats", "Santa hats", Christmas.SantaHats),
+                    new Piece("Snow", "Snow on the day of Wrath", Christmas.Snow)
+                },
+                Christmas.Areas, Christmas.Kinds, Christmas.Glow, "Candle flames and lights", Christmas.BlockWay, "Christmas trees block the way",
+                Christmas.EventOff, Christmas.DecorationsCanShow);
 
             // (An event a later game adds has no tab: it is left to the game until a version of the mod knows it, Events.)
 
@@ -88,6 +80,50 @@ namespace GK2EventDecorations
         }
 
         private static bool ModOn() => Plugin.Enabled.Value;
+
+        // One event's tab: its mode and own dates, its parts, the areas and the decorations under headings. The event Off:
+        // its parts are off too, so their rows are greyed (the mode row says why); the areas and kinds greyed too while
+        // the decorations can't show at all (the event Off, or the decorations piece Off).
+        private static void EventTab(SettingsPage page, GameEvent e, string label, string[] pieceLabels, Piece[] pieces,
+            List<Area> areas, List<Kind> kinds, ConfigEntry<bool> glow, string glowLabel, ConfigEntry<bool> block, string blockLabel,
+            Func<bool> eventOff, Func<bool> decorationsCanShow)
+        {
+            EventRows(page, e, label);
+            string s = e.Name;
+            page.Heading(s, "Parts of the event");
+            for (int i = 0; i < pieces.Length; i++)
+            {
+                page.Choice(s, pieces[i].Key, PieceMode.Event, pieces[i].Label, pieces[i].Entry.Description.Description, labels: pieceLabels);
+            }
+            page.Heading(s, "Areas");
+            for (int i = 0; i < areas.Count; i++)
+            {
+                page.Toggle(s, areas[i].Key, true, areas[i].Label, areas[i].Entry.Description.Description);
+            }
+            page.Heading(s, "Kinds of decorations");
+            for (int i = 0; i < kinds.Count; i++)
+            {
+                page.Toggle(s, kinds[i].Key, true, kinds[i].Label, kinds[i].Entry.Description.Description);
+            }
+            page.Toggle(s, "CandleGlow", true, glowLabel, glow.Description.Description);
+            page.Toggle(s, "BlockTheWay", true, blockLabel, block.Description.Description);
+
+            Func<bool> eventNotOff = () => !eventOff();
+            for (int i = 0; i < pieces.Length; i++)
+            {
+                page.EnableWhen(s, pieces[i].Key, eventNotOff);
+            }
+            for (int i = 0; i < areas.Count; i++)
+            {
+                page.EnableWhen(s, areas[i].Key, decorationsCanShow);
+            }
+            for (int i = 0; i < kinds.Count; i++)
+            {
+                page.EnableWhen(s, kinds[i].Key, decorationsCanShow);
+            }
+            page.EnableWhen(s, "CandleGlow", decorationsCanShow);
+            page.EnableWhen(s, "BlockTheWay", decorationsCanShow);
+        }
 
         // An event's mode and its own dates; the dates only count with the mode on Auto, so greyed otherwise.
         private static void EventRows(SettingsPage page, GameEvent e, string label)
@@ -110,14 +146,27 @@ namespace GK2EventDecorations
         internal static string Today()
         {
             bool mod = Plugin.Enabled.Value;
-            GameEvent e = Events.Halloween;
-            bool today = mod ? e.IsOn() : Events.GameDates(e); // the event itself, by its mode and dates
-            string what = Join(Part(mod ? Halloween.DecorationsOn() : today, EdWords.TodayDecorations),
-                               Part(mod ? Halloween.PieceOn(Halloween.Ghost) : today, EdWords.TodayGhost),
-                               Part(mod ? Halloween.PieceOn(Halloween.ZombieHead) : today, EdWords.TodayZombieHead));
-            string s = EdWords.TodayEvent.Format(Texts.Of(Texts.Api, "section.halloween", Events.HalloweenName), what);
-            if (mod && e.DatesDontCount()) s = EdWords.TodayNote.Format(s, EdWords.TodayDatesDontCount.Text);
+            GameEvent h = Events.Halloween;
+            bool hToday = mod ? h.IsOn() : Events.GameDates(h); // the event itself, by its mode and dates
+            string halloween = EventLine(h, "section.halloween", mod,
+                Join(Part(mod ? Halloween.DecorationsOn() : hToday, EdWords.TodayDecorations),
+                     Part(mod ? Halloween.PieceOn(Halloween.Ghost) : hToday, EdWords.TodayGhost),
+                     Part(mod ? Halloween.PieceOn(Halloween.ZombieHead) : hToday, EdWords.TodayZombieHead)));
+            GameEvent c = Events.Christmas;
+            bool cToday = mod ? c.IsOn() : Events.GameDates(c);
+            string christmas = EventLine(c, "section.christmas", mod,
+                Join(Part(mod ? Christmas.DecorationsOn() : cToday, EdWords.TodayDecorations),
+                     Part(mod ? Christmas.PieceOn(Christmas.SantaHats) : cToday, EdWords.TodaySantaHats),
+                     Part(mod ? Christmas.PieceOn(Christmas.Snow) : cToday, EdWords.TodaySnow)));
+            string s = EdWords.TodayTwoEvents.Format(halloween, christmas);
             return mod ? s : EdWords.TodayGameDates.Format(s);
+        }
+
+        // One event's part of the line: "Halloween: decorations, ghost", with the remark when its own dates don't count.
+        private static string EventLine(GameEvent e, string sectionKey, bool mod, string what)
+        {
+            string s = EdWords.TodayEvent.Format(Texts.Of(Texts.Api, sectionKey, e.Name), what);
+            return mod && e.DatesDontCount() ? EdWords.TodayNote.Format(s, EdWords.TodayDatesDontCount.Text) : s;
         }
 
         // A part that shows today: its name; null: it doesn't. (A part shows only while the event is on, so the line

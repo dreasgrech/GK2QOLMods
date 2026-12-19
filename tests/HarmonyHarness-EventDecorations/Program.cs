@@ -18,6 +18,14 @@ class P
 {
     const BindingFlags BF = BindingFlags.NonPublic | BindingFlags.Public | BindingFlags.Static | BindingFlags.Instance;
     static bool? forceGame; // null: the game's own date check; else its answer
+    static bool gameEvents = true; // the game's own events switch (game 1.014, GameSettings.temporaryEventsEnabled)
+
+    // The game's switch, which reads its settings object (Unity's, only in the running game): answered here.
+    static bool GameEventsSwitch(ref bool __result)
+    {
+        __result = gameEvents;
+        return false;
+    }
 
     static bool ForceGameDates(ref bool __result)
     {
@@ -45,9 +53,13 @@ class P
         var mod = Assembly.LoadFrom(Path.Combine(repo, "src", "GK2EventDecorations", "bin", "Release", "netstandard2.1", "GK2EventDecorations.dll"));
         Type T(string n) => mod.GetType("GK2EventDecorations." + n, true);
 
+        // the game's events switch answered by the harness (on unless a row says off), before anything asks it
+        var gameSwitch = new Harmony("harness.eventdecorations.switch");
+        gameSwitch.Patch(typeof(TemporaryEventDates).GetMethod("AreEventsEnabled", BF), prefix: new HarmonyMethod(typeof(P).GetMethod(nameof(GameEventsSwitch), BF)));
         // the game's own answer today, before any patch
         bool realToday = TemporaryEventDates.IsHalloweenEvent();
-        Console.WriteLine($"INFO today {DateTime.Now:yyyy-MM-dd}: the game's own Halloween check says {(realToday ? "on" : "off")}");
+        bool realChristmas = TemporaryEventDates.IsChristmasEvent();
+        Console.WriteLine($"INFO today {DateTime.Now:yyyy-MM-dd}: the game's own Halloween check says {(realToday ? "on" : "off")}, its Christmas check {(realChristmas ? "on" : "off")}");
 
         // the mod's settings bound as Plugin.BindConfig binds them, in a throwaway cfg
         string cfgPath = Path.Combine(Path.GetTempPath(), "gk2-eventdecorations-harness-" + Guid.NewGuid().ToString("N") + ".cfg");
@@ -71,7 +83,35 @@ class P
         var head = (ConfigEntryBase)T("Halloween").GetField("ZombieHead", BF).GetValue(null);
         var bypass = T("Events").GetField("Bypass", BF);
         var today = T("OptionsPage").GetMethod("Today", BF);
-        var tableMissing = T("HalloweenHeadSkinOverride_Resolve_Patch").GetField("tableMissing", BF);
+        // Christmas (game 1.014), bound as the plugin binds it; on Never while the Halloween table runs
+        T("Christmas").GetMethod("Bind", BF).Invoke(null, new object[] { cfg });
+        object cev = T("Events").GetField("Christmas", BF).GetValue(null);
+        var cMode = (ConfigEntryBase)cev.GetType().GetField("Mode", BF).GetValue(cev);
+        var cStart = (ConfigEntry<string>)cev.GetType().GetField("Start", BF).GetValue(cev);
+        var cEnd = (ConfigEntry<string>)cev.GetType().GetField("End", BF).GetValue(cev);
+        var cDeco = (ConfigEntryBase)T("Christmas").GetField("Decorations", BF).GetValue(null);
+        var cHats = (ConfigEntryBase)T("Christmas").GetField("SantaHats", BF).GetValue(null);
+        var cSnow = (ConfigEntryBase)T("Christmas").GetField("Snow", BF).GetValue(null);
+
+        // Which event's head table a Resolve went for. Outside the game a table can't be read: since game 1.014 its lookup
+        // (EventHeadSkinOverride<T>.TryGet) sets the table's own lookupFailed flag first (one per event's table) and then
+        // throws on Unity's log call. So a flag set after a call is the decision "this table", whatever came back; both
+        // flags, the mod's own "tables unreadable" flag and the way past the mod are put back after each call.
+        var lfHalloween = typeof(EventHeadSkinOverride<HalloweenHeadSkinOverride>).GetField("lookupFailed", BF);
+        var lfChristmas = typeof(EventHeadSkinOverride<ChristmasHeadSkinOverride>).GetField("lookupFailed", BF);
+        var headFailed = T("TemporaryEventHeadSkinOverride_Resolve_Patch").GetField("failed", BF);
+        (bool Halloween, bool Christmas) Tables(int headId)
+        {
+            lfHalloween.SetValue(null, false);
+            lfChristmas.SetValue(null, false);
+            try { TemporaryEventHeadSkinOverride.Resolve(headId); } catch (Exception) { }
+            var asked = ((bool)lfHalloween.GetValue(null), (bool)lfChristmas.GetValue(null));
+            lfHalloween.SetValue(null, false);
+            lfChristmas.SetValue(null, false);
+            headFailed.SetValue(null, false);
+            bypass.SetValue(null, 0); // a throw past the mod's finalizer would leave it raised for the next combination
+            return asked;
+        }
 
         // the mod's patches, as Plugin.StartMod applies them
         var h = new Harmony("harness.eventdecorations");
@@ -98,6 +138,7 @@ class P
         Type modeT = mode.SettingType, pieceT = deco.SettingType;
 
         foreach (bool? forced in new bool?[] { null, true, false })
+        foreach (bool ge in new[] { true, false })
         foreach (bool en in new[] { true, false })
         foreach (string m in modes)
         foreach (var d in dates)
@@ -106,7 +147,8 @@ class P
         foreach (string hv in pieces)
         {
             forceGame = forced;
-            bool gameToday = forced ?? realToday;
+            gameEvents = ge;
+            bool gameToday = ge && (forced ?? realToday); // the game's own answer: its switch, then its dates
             combinations++;
             enabled.Value = en;
             mode.BoxedValue = Enum.Parse(modeT, m);
@@ -115,7 +157,8 @@ class P
             deco.BoxedValue = Enum.Parse(pieceT, dv);
             ghost.BoxedValue = Enum.Parse(pieceT, gv);
             head.BoxedValue = Enum.Parse(pieceT, hv);
-            string at = $"[game's dates {(forced == null ? "today" : forced.Value ? "forced in season" : "forced out of season")}, mod {(en ? "on" : "off")}, mode {m}, dates {d.Name}, decorations {dv}, ghost {gv}, head {hv}]";
+            cMode.BoxedValue = Enum.Parse(modeT, "Off");
+            string at = $"[game's events {(ge ? "on" : "off")}, game's dates {(forced == null ? "today" : forced.Value ? "forced in season" : "forced out of season")}, mod {(en ? "on" : "off")}, mode {m}, dates {d.Name}, decorations {dv}, ghost {gv}, head {hv}]";
 
             // the model
             bool evToday = !en ? gameToday : m == "On" ? true : m == "Off" ? false : d.Valid ? d.In : gameToday;
@@ -129,48 +172,26 @@ class P
             bool load = part.ShouldLoad();
             Check((int)bypass.GetValue(null) == 0, at + " ShouldLoad left Events.Bypass raised");
             Check(gate == Piece(gv), $"{at} gate (the ghost's scripts) = {gate}, expected {Piece(gv)}");
-            Check(gateDate == Piece(gv), $"{at} gate(DateTime) = {gateDate}, expected {Piece(gv)}");
+            // the dated gate is the game's pure date check (it never asks the events switch; the plain one does): where the mod
+            // leaves the ghost to the game, it answers by the date alone
+            bool ghostToGame = !en || (gv == "Event" && m == "Auto" && !d.Valid);
+            bool gateDateWant = ghostToGame ? (forced ?? realToday) : Piece(gv);
+            Check(gateDate == gateDateWant, $"{at} gate(DateTime) = {gateDate}, expected {gateDateWant}");
             Check(load == Piece(dv), $"{at} decorations at load (ShouldLoad) = {load}, expected {Piece(dv)}");
-            if (!Piece(hv))
-            {
-                // only where the head is expected unchanged: the swap reads the game's table, which needs the running game
-                // (a call that reaches the table throws here: Unity's own code, outside the game; the game's Resolve only goes
-                // there when it takes Halloween as on, which is the leak this checks)
-                try
-                {
-                    int r = HalloweenHeadSkinOverride.Resolve(1051);
-                    Check(r == 1051 && !(bool)tableMissing.GetValue(null), $"{at} zombie head 1051 -> {r} (table read: {tableMissing.GetValue(null)}), expected unchanged");
-                }
-                catch (Exception e)
-                {
-                    Check(false, $"{at} zombie head: Resolve went for the game's table (it took Halloween as on), expected the head unchanged ({e.GetType().Name})");
-                    bypass.SetValue(null, 0); // a throw past the mod's finalizer would leave it raised for the next combination
-                }
-                Check((int)bypass.GetValue(null) == 0, at + " Resolve left Events.Bypass raised");
-            }
-            else
-            {
-                // the head expected swapped: Resolve must go for the game's table. Outside the game that shows as Unity's code
-                // throwing (the game's own Resolve, the part following the event) or as the mod's prefix catching it and
-                // marking the table unreadable (the part with Halloween, Halloween on Always); either way the decision was "swap". The swap itself
-                // needs the running game.
-                bool wentForTable;
-                try
-                {
-                    HalloweenHeadSkinOverride.Resolve(1051);
-                    wentForTable = (bool)tableMissing.GetValue(null);
-                }
-                catch (Exception)
-                {
-                    wentForTable = true;
-                }
-                tableMissing.SetValue(null, false);
-                bypass.SetValue(null, 0);
-                Check(wentForTable, $"{at} zombie head: Resolve left the head as it is, expected the Halloween swap");
-            }
+            // the head: Halloween's table asked exactly when the zombie head part says so (mod off: the game's dates). Christmas
+            // on Never with the mod on; with it off the game's own Resolve asks Christmas's table only when Halloween is out
+            // and Christmas in (today's real dates can be so: 18 December)
+            bool christmasGame = ge && (forced ?? realChristmas);
+            var (hAsked, cAsked) = Tables(1051);
+            Check(hAsked == Piece(hv), $"{at} zombie head: Halloween's table {(hAsked ? "asked" : "not asked")}, expected {(Piece(hv) ? "asked" : "not asked")}");
+            bool cWant = !en && !gameToday && christmasGame;
+            Check(cAsked == cWant, $"{at} zombie head: Christmas's table {(cAsked ? "asked" : "not asked")}, expected {(cWant ? "asked" : "not asked")}");
 
-            // what the options window says
-            string line = (string)today.Invoke(null, null);
+            // what the options window says: its Halloween part (the line names both events, "Halloween: ...; Christmas: ...")
+            string whole = (string)today.Invoke(null, null);
+            int split = whole.IndexOf("; Christmas", StringComparison.Ordinal);
+            string line = split < 0 ? whole : whole.Substring(0, split);
+            Check(split >= 0, $"{at} On today \"{whole}\": both events named");
             Check(line.Contains("decorations") == Piece(dv), $"{at} On today \"{line}\": decorations expected {(Piece(dv) ? "listed" : "not listed")}");
             Check(line.Contains("ghost") == Piece(gv), $"{at} On today \"{line}\": ghost expected {(Piece(gv) ? "listed" : "not listed")}");
             Check(line.Contains("zombie head") == Piece(hv), $"{at} On today \"{line}\": zombie head expected {(Piece(hv) ? "listed" : "not listed")}");
@@ -178,15 +199,76 @@ class P
             Check(line.StartsWith("Halloween: off") == nothing, $"{at} On today \"{line}\": \"off\" expected {nothing}");
             bool datesNote = en && m == "Auto" && (d.Name == "first day only" || d.Name == "not a date");
             Check(line.Contains("don't count") == datesNote, $"{at} On today \"{line}\": the own-dates note expected {datesNote}");
-            Check(line.EndsWith("(the game's own dates)") == !en, $"{at} On today \"{line}\": \"(the game's own dates)\" expected {!en}");
+            Check(whole.EndsWith("(the game's own dates)") == !en, $"{at} On today \"{whole}\": \"(the game's own dates)\" expected {!en}");
+        }
+
+        // Christmas's table (game 1.014), the same way: Mod enabled x Christmas's mode x own dates x its three parts, Halloween
+        // on Never. The gate (both overloads) is the snow's (the game's scripts), ChristmasConditionalLoadContentPart.ShouldLoad
+        // the decorations, the head Christmas's table by the Santa hats part.
+        MethodInfo cGateNoDate = typeof(TemporaryEventDates).GetMethod(nameof(TemporaryEventDates.IsChristmasEvent), Type.EmptyTypes);
+        MethodInfo cGateWithDate = typeof(TemporaryEventDates).GetMethod(nameof(TemporaryEventDates.IsChristmasEvent), new[] { typeof(DateTime) });
+        var cPart = (ChristmasConditionalLoadContentPart)FormatterServices.GetUninitializedObject(typeof(ChristmasConditionalLoadContentPart));
+        foreach (bool? forced in new bool?[] { null, true, false })
+        foreach (bool ge in new[] { true, false })
+        foreach (bool en in new[] { true, false })
+        foreach (string m in modes)
+        foreach (var d in dates)
+        foreach (string dv in pieces)
+        foreach (string hv in pieces)
+        foreach (string sv in pieces)
+        {
+            forceGame = forced;
+            gameEvents = ge;
+            bool gameToday = ge && (forced ?? realChristmas), halloweenGame = ge && (forced ?? realToday);
+            combinations++;
+            enabled.Value = en;
+            mode.BoxedValue = Enum.Parse(modeT, "Off");
+            cMode.BoxedValue = Enum.Parse(modeT, m);
+            cStart.Value = d.Start;
+            cEnd.Value = d.End;
+            cDeco.BoxedValue = Enum.Parse(pieceT, dv);
+            cHats.BoxedValue = Enum.Parse(pieceT, hv);
+            cSnow.BoxedValue = Enum.Parse(pieceT, sv);
+            string at = $"[Christmas; game's events {(ge ? "on" : "off")}, game's dates {(forced == null ? "today" : forced.Value ? "forced in season" : "forced out of season")}, mod {(en ? "on" : "off")}, mode {m}, dates {d.Name}, decorations {dv}, hats {hv}, snow {sv}]";
+
+            bool evToday = !en ? gameToday : m == "On" ? true : m == "Off" ? false : d.Valid ? d.In : gameToday;
+            bool Piece(string v) => !en ? gameToday : v == "Off" ? false : evToday;
+
+            bool gate = (bool)cGateNoDate.Invoke(null, null);
+            bool gateDate = (bool)cGateWithDate.Invoke(null, new object[] { DateTime.Now });
+            bool load = cPart.ShouldLoad();
+            Check((int)bypass.GetValue(null) == 0, at + " a gate or ShouldLoad left Events.Bypass raised");
+            Check(gate == Piece(sv), $"{at} gate (the snow's scripts) = {gate}, expected {Piece(sv)}");
+            bool snowToGame = !en || (sv == "Event" && m == "Auto" && !d.Valid);
+            bool gateDateWant = snowToGame ? (forced ?? realChristmas) : Piece(sv);
+            Check(gateDate == gateDateWant, $"{at} gate(DateTime) = {gateDate}, expected {gateDateWant}");
+            Check(load == Piece(dv), $"{at} decorations at load (ShouldLoad) = {load}, expected {Piece(dv)}");
+            // the head: the mod on, Christmas's table exactly by the hats part (Halloween on Never); the mod off, the game's
+            // own order: Halloween's table when Halloween is in, else Christmas's when Christmas is in
+            var (hAsked, cAsked) = Tables(1050);
+            bool hWant = !en && halloweenGame, cWant = en ? Piece(hv) : !halloweenGame && gameToday;
+            Check(hAsked == hWant && cAsked == cWant, $"{at} head: Halloween's table {(hAsked ? "asked" : "not")}, Christmas's {(cAsked ? "asked" : "not")}; expected {(hWant ? "asked" : "not")}, {(cWant ? "asked" : "not")}");
+
+            string whole = (string)today.Invoke(null, null);
+            int split = whole.IndexOf("; Christmas", StringComparison.Ordinal);
+            string line = split < 0 ? "" : whole.Substring(split + 2);
+            Check(split >= 0, $"{at} On today \"{whole}\": both events named");
+            Check(line.Contains("decorations") == Piece(dv), $"{at} On today \"{whole}\": Christmas's decorations expected {(Piece(dv) ? "listed" : "not listed")}");
+            Check(line.Contains("Santa hats") == Piece(hv), $"{at} On today \"{whole}\": the Santa hats expected {(Piece(hv) ? "listed" : "not listed")}");
+            Check(line.Contains("snow") == Piece(sv), $"{at} On today \"{whole}\": the snow expected {(Piece(sv) ? "listed" : "not listed")}");
+            bool nothing = !Piece(dv) && !Piece(hv) && !Piece(sv);
+            Check(line.StartsWith("Christmas: off") == nothing, $"{at} On today \"{whole}\": \"off\" expected {nothing}");
+            bool datesNote = en && m == "Auto" && (d.Name == "first day only" || d.Name == "not a date");
+            Check(line.Contains("don't count") == datesNote, $"{at} On today \"{whole}\": Christmas's own-dates note expected {datesNote}");
         }
 
         h.UnpatchSelf();
         force.UnpatchSelf();
+        gameSwitch.UnpatchSelf();
         try { File.Delete(cfgPath); } catch { }
         // the only warnings the table may cause: the invalid own date (once per value), and the head table unreadable outside the
         // game (the swap checks reach for it on purpose)
-        var unexpected = warnings.Where(w => w == null || !w.Contains("dates are day-month") && !w.Contains("head table could not be read")).ToList();
+        var unexpected = warnings.Where(w => w == null || !w.Contains("dates are day-month") && !w.Contains("head table could not be read") && !w.Contains("head tables could not be read")).ToList();
         Check(unexpected.Count == 0, "unexpected warnings: " + string.Join(" | ", unexpected.Take(5)));
         SettingsOf100(T);
         foreach (string f in failures) Console.WriteLine("FAIL " + f);

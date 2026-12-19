@@ -34,12 +34,28 @@
     <Reference Include="UnityEngine"><HintPath>$(Managed)\UnityEngine.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="UnityEngine.CoreModule"><HintPath>$(Managed)\UnityEngine.CoreModule.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="UnityEngine.PhysicsModule"><HintPath>$(Managed)\UnityEngine.PhysicsModule.dll</HintPath><Private>false</Private></Reference>
+    <!-- Event Decorations' pictures (EdPictureTests): Santa's flyover fired and put back (Animator), the world held
+         still (what time can't hold: Animator, ParticleSystem), the post-processing's effects named on the probe line. -->
+    <Reference Include="UnityEngine.AnimationModule"><HintPath>$(Managed)\UnityEngine.AnimationModule.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="UnityEngine.ParticleSystemModule"><HintPath>$(Managed)\UnityEngine.ParticleSystemModule.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="Unity.Postprocessing.Runtime"><HintPath>$(Managed)\Unity.Postprocessing.Runtime.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="UnityEngine.UI"><HintPath>$(Managed)\UnityEngine.UI.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="UnityEngine.UIModule"><HintPath>$(Managed)\UnityEngine.UIModule.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="Unity.TextMeshPro"><HintPath>$(Managed)\Unity.TextMeshPro.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="Unity.Addressables"><HintPath>$(Managed)\Unity.Addressables.dll</HintPath><Private>false</Private></Reference>
+    <!-- The pictures of Event Decorations' tests written as PNG files (EdPictureTests: ImageConversion.EncodeToPNG). -->
+    <Reference Include="UnityEngine.ImageConversionModule"><HintPath>$(Managed)\UnityEngine.ImageConversionModule.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="BepInEx"><HintPath>$(BepInExCore)\BepInEx.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="0Harmony"><HintPath>$(BepInExCore)\0Harmony.dll</HintPath><Private>false</Private></Reference>
+  </ItemGroup>
+
+  <!-- The window library's text-room measurer (lib\GK2DreasUI\dev\TextRoom.cs: dev-only, TextMeshPro and Unity alone),
+       the one file of the library compiled here: Event Decorations' layout test measures with it (EdLayoutTests). Its
+       namespace is the library's; no other library type is compiled into this assembly. GK2DreasUIDir is the submodule
+       (Directory.Build.props); -p:GK2DreasUIDir="<the library's own checkout>/" builds against a library change not yet
+       committed there, as for the mods. -->
+  <ItemGroup>
+    <Compile Include="$(GK2DreasUIDir)dev\TextRoom.cs" Link="GK2DreasUI\dev\TextRoom.cs" />
   </ItemGroup>
 
   <!-- Dev-only, so it does NOT deploy by default: a plain build must never put a test plugin into the player's game.

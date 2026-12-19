@@ -64,7 +64,10 @@ namespace GK2QOLMods.Tests
             Carries(AccessTools.Method(typeof(TemporaryEventDates), nameof(TemporaryEventDates.IsHalloweenEvent), Type.EmptyTypes), "TemporaryEventDates.IsHalloweenEvent()", 1, 0, 0);
             Carries(AccessTools.Method(typeof(TemporaryEventDates), nameof(TemporaryEventDates.IsHalloweenEvent), new[] { typeof(DateTime) }), "TemporaryEventDates.IsHalloweenEvent(DateTime)", 1, 0, 0);
             Carries(AccessTools.Method(typeof(HalloweenConditionalLoadContentPart), nameof(HalloweenConditionalLoadContentPart.ShouldLoad)), "HalloweenConditionalLoadContentPart.ShouldLoad (the decorations)", 1, 0, 1);
-            Carries(AccessTools.Method(typeof(HalloweenHeadSkinOverride), nameof(HalloweenHeadSkinOverride.Resolve), new[] { typeof(int) }), "HalloweenHeadSkinOverride.Resolve (the zombie head)", 1, 0, 1);
+            Carries(AccessTools.Method(typeof(TemporaryEventHeadSkinOverride), nameof(TemporaryEventHeadSkinOverride.Resolve), new[] { typeof(int) }), "TemporaryEventHeadSkinOverride.Resolve (the zombie head, the Santa hats)", 1, 0, 1);
+            Carries(AccessTools.Method(typeof(TemporaryEventDates), nameof(TemporaryEventDates.IsChristmasEvent), Type.EmptyTypes), "TemporaryEventDates.IsChristmasEvent()", 1, 0, 0);
+            Carries(AccessTools.Method(typeof(TemporaryEventDates), nameof(TemporaryEventDates.IsChristmasEvent), new[] { typeof(DateTime) }), "TemporaryEventDates.IsChristmasEvent(DateTime)", 1, 0, 0);
+            Carries(AccessTools.Method(typeof(ChristmasConditionalLoadContentPart), nameof(ChristmasConditionalLoadContentPart.ShouldLoad)), "ChristmasConditionalLoadContentPart.ShouldLoad (the Christmas decorations)", 1, 0, 1);
             Carries(AccessTools.Method(typeof(WorldData), nameof(WorldData.AddMissingConditionalContent)), "WorldData.AddMissingConditionalContent (the areas and kinds at a load)", 0, 1, 0);
             yield return null;
 
@@ -99,6 +102,15 @@ namespace GK2QOLMods.Tests
             new[] { "Halloween", "Pies", "True" }, new[] { "Halloween", "Plants", "True" }, new[] { "Halloween", "OtherProps", "True" },
             new[] { "Halloween", "Bats", "True" }, new[] { "Halloween", "CandleGlow", "True" }, new[] { "Halloween", "BlockTheWay", "True" },
             new[] { "Halloween", "SendGhostHome", "True" },
+            new[] { "Christmas", "Mode", "Auto" }, new[] { "Christmas", "Start", "" }, new[] { "Christmas", "End", "" },
+            new[] { "Christmas", "Decorations", "Event" }, new[] { "Christmas", "SantaHats", "Event" }, new[] { "Christmas", "Snow", "Event" },
+            new[] { "Christmas", "Village", "True" }, new[] { "Christmas", "Port", "True" }, new[] { "Christmas", "Crossroads", "True" },
+            new[] { "Christmas", "PlayerZone", "True" }, new[] { "Christmas", "Warehouse", "True" }, new[] { "Christmas", "InteriorPlayerHouse", "True" },
+            new[] { "Christmas", "InteriorTavern", "True" }, new[] { "Christmas", "InteriorPortClub", "True" }, new[] { "Christmas", "InteriorBarracks", "True" },
+            new[] { "Christmas", "InteriorWarehouse", "True" }, new[] { "Christmas", "InteriorStargazer", "True" },
+            new[] { "Christmas", "Trees", "True" }, new[] { "Christmas", "Wreaths", "True" }, new[] { "Christmas", "Bells", "True" },
+            new[] { "Christmas", "Candles", "True" }, new[] { "Christmas", "Garlands", "True" }, new[] { "Christmas", "OtherDecorations", "True" },
+            new[] { "Christmas", "SantaShadow", "True" }, new[] { "Christmas", "CandleGlow", "True" }, new[] { "Christmas", "BlockTheWay", "True" },
             new[] { "Safety", "StopOnChangedGameCode", "True" }, new[] { "Safety", "LastDependencyCheck", null }
         };
 
@@ -251,17 +263,17 @@ namespace GK2QOLMods.Tests
             if (!EdRun.Ready()) yield break;
             // the mod's lists against this file's own (EdWorld: the audit's names)
             var areas = new List<string>();
-            foreach (ED.Halloween.Area a in ED.Halloween.Areas) areas.Add(a.Key);
+            foreach (ED.Area a in ED.Halloween.Areas) areas.Add(a.Key);
             var kinds = new List<string>();
-            foreach (ED.Halloween.Kind k in ED.Halloween.Kinds) kinds.Add(k.Key + "=" + (k.Prefix ?? "(the bats' group)"));
+            foreach (ED.Kind k in ED.Halloween.Kinds) kinds.Add(k.Key + "=" + (k.Prefix ?? "(the bats' group)"));
             var wantKinds = new List<string>();
             for (int k = 0; k < EdWorld.KindKeys.Length; k++) wantKinds.Add(EdWorld.KindKeys[k] + "=" + EdWorld.KindPrefixes[k]);
             wantKinds.Add(EdWorld.BatsKey + "=(the bats' group)");
             Test.Check(string.Join(",", areas) == string.Join(",", EdWorld.AreaKeys), $"the mod's {areas.Count} areas are the audit's {EdWorld.AreaKeys.Length}, in order ({string.Join(", ", areas)})");
             Test.Check(string.Join(",", kinds) == string.Join(",", wantKinds), $"the mod's {kinds.Count} kinds are the audit's {wantKinds.Count}, each by the same item name ({string.Join(", ", kinds)})");
             int unbound = 0;
-            foreach (ED.Halloween.Area a in ED.Halloween.Areas) if (a.Entry == null) unbound++;
-            foreach (ED.Halloween.Kind k in ED.Halloween.Kinds) if (k.Entry == null) unbound++;
+            foreach (ED.Area a in ED.Halloween.Areas) if (a.Entry == null) unbound++;
+            foreach (ED.Kind k in ED.Halloween.Kinds) if (k.Entry == null) unbound++;
             Test.Check(unbound == 0, $"{unbound} of them without a setting");
             yield return null;
         }

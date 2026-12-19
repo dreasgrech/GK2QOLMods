@@ -61,6 +61,13 @@ namespace GK2QOLMods.Tests
             want.AddRange(EdWorld.KindKeys);
             want.Add(EdWorld.BatsKey);
             want.AddRange(Extras);
+            // the Christmas tab (game 1.014), as Halloween's: its mode and dates, its three parts, its areas and kinds (Santa's shadow
+            // the last kind), glow and blocking
+            want.AddRange(new[] { "Mode", "Start", "End", "#Parts of the event", "Decorations", "SantaHats", "Snow", "#Areas" });
+            foreach (ED.Area a in ED.Christmas.Areas) want.Add(a.Key);
+            want.Add("#Kinds of decorations");
+            foreach (ED.Kind k in ED.Christmas.Kinds) want.Add(k.Key);
+            want.AddRange(Extras);
             var have = new List<string>();
             var sections = new List<string>();
             var poor = new List<string>();
@@ -72,7 +79,7 @@ namespace GK2QOLMods.Tests
                 if (string.IsNullOrEmpty(r.Label)) poor.Add("a row without a name");
                 else if (r.Entry != null && (r.Description ?? "").Length < 20) poor.Add($"'{r.Label}' has no description");
             }
-            Test.Check(string.Join(", ", sections) == General + ", " + Halloween, $"its tabs: {string.Join(", ", sections)}");
+            Test.Check(string.Join(", ", sections) == General + ", " + Halloween + ", Christmas", $"its tabs: {string.Join(", ", sections)}");
             Test.Check(string.Join("|", have) == string.Join("|", want), $"its {have.Count} rows are the {want.Count} expected, in order{(string.Join("|", have) == string.Join("|", want) ? "" : ": " + string.Join(", ", have))}");
             Test.Check(poor.Count == 0, $"every row has a name, every setting a description{EdWorld.Some(poor)}");
             yield return null;
@@ -100,12 +107,16 @@ namespace GK2QOLMods.Tests
         // ------------------------------------------------------------------ what is greyed when
 
         // The rows whose "usable" isn't what the rule gives.
-        private static List<string> Wrong(UI.SettingsPage page, Func<string, bool> rule)
+        // The rows of General and one event's tab (Halloween's unless said): each tab is checked on its own (game 1.014 added
+        // Christmas's, whose rows follow its own mode).
+        private static List<string> Wrong(UI.SettingsPage page, Func<string, bool> rule, string tab = "Halloween")
         {
             var wrong = new List<string>();
             foreach (UI.SettingsPage.Row r in page.Rows)
             {
                 if (r.Entry == null || !page.InOptions(r)) continue;
+                string section = r.Entry.Definition.Section;
+                if (section != "General" && section != tab) continue;
                 string key = r.Entry.Definition.Key;
                 bool usable = UI.OptionsWindow.Usable(r), should = rule(key);
                 if (usable != should) wrong.Add($"{key} is {(usable ? "usable" : "greyed")}");
@@ -155,6 +166,15 @@ namespace GK2QOLMods.Tests
                 Test.Check(w.Count == 0, $"\"Mod enabled\" off: every row is greyed but that switch{EdWorld.Some(w)}");
                 ED.Plugin.Enabled.Value = true;
                 Test.Info($"(with Halloween on Always the decorations following it were {(up ? "up" : "down")})");
+                // the Christmas tab (game 1.014), the same rules on its own rows
+                EdRun.Arrange();
+                Test.Check(Wrong(page, key => key == "Mode" || key == "Enabled", "Christmas").Count == 0, $"Christmas on Never: everything of it is greyed but the choice itself{EdWorld.Some(Wrong(page, key => key == "Mode" || key == "Enabled", "Christmas"))}");
+                ED.Events.Christmas.Mode.Value = ED.EventMode.Auto;
+                ED.Christmas.Decorations.Value = ED.PieceMode.Event;
+                EdRun.Season(false);
+                Test.Check(Wrong(page, key => true, "Christmas").Count == 0, $"Christmas by date, its decorations following it: every row can be used{EdWorld.Some(Wrong(page, key => true, "Christmas"))}");
+                ED.Events.Christmas.Mode.Value = ED.EventMode.On;
+                Test.Check(Wrong(page, key => !IsDate(key), "Christmas").Count == 0, $"Christmas on Always: only its two dates are greyed{EdWorld.Some(Wrong(page, key => !IsDate(key), "Christmas"))}");
             }
             finally
             {
@@ -186,7 +206,7 @@ namespace GK2QOLMods.Tests
                 Test.Check(MainGame.IsGamePaused, "the game is paused under it, as under the game's own windows");
                 Test.Check(UI.OptionsWindow.TestDrawn && UI.OptionsWindow.TestScale >= 0.5f, $"it is drawn and fits the screen (scale {UI.OptionsWindow.TestScale:0.##})");
                 string sections = UI.OptionsWindow.TestSections();
-                Test.Check(sections == General + ", " + Halloween, $"its tabs are the page's: {sections}");
+                Test.Check(sections == General + ", " + Halloween + ", Christmas", $"its tabs are the page's: {sections}");
 
                 foreach (string name in new[] { General, Halloween })
                 {
@@ -384,35 +404,35 @@ namespace GK2QOLMods.Tests
                     bool world = line.Contains("decorations") == EdWorld.Up;
                     if (line != want || !world) wrong.Add($"{when}: \"{line}\"{(line != want ? $" (expected \"{want}\")" : "")}{(world ? "" : $" while the decorations are {(EdWorld.Up ? "up" : "down")}")}");
                 }
-                Reads("Halloween: off", "Halloween on Always, every part on Never");
+                Reads("Halloween: off; Christmas: off", "Halloween on Always, every part on Never");
                 ED.Halloween.Decorations.Value = ED.PieceMode.Event;
-                Reads("Halloween: decorations", "Halloween on Always, the decorations with it");
+                Reads("Halloween: decorations; Christmas: off", "Halloween on Always, the decorations with it");
                 // the same settings as the log's start line names them: the parts that don't follow the event
                 string described = ED.Events.Describe();
                 ED.Halloween.ZombieHead.Value = ED.PieceMode.Event;
-                Reads("Halloween: decorations, zombie head", "Halloween on Always, the ghost on Never");
+                Reads("Halloween: decorations, zombie head; Christmas: off", "Halloween on Always, the ghost on Never");
                 ED.Halloween.Ghost.Value = ED.PieceMode.Event; // no frame passes while the ghost's Halloween is on
-                Reads("Halloween: decorations, ghost, zombie head", "Halloween on Always, every part with it");
+                Reads("Halloween: decorations, ghost, zombie head; Christmas: off", "Halloween on Always, every part with it");
                 ED.Halloween.Ghost.Value = ED.PieceMode.Off;
                 ED.Events.Halloween.Mode.Value = ED.EventMode.Off;
-                Reads("Halloween: off", "Halloween on Never, the decorations and the head with it");
+                Reads("Halloween: off; Christmas: off", "Halloween on Never, the decorations and the head with it");
                 ED.Events.Halloween.Mode.Value = ED.EventMode.Auto;
                 ED.Halloween.Decorations.Value = ED.PieceMode.Off;
                 ED.Events.Halloween.Start.Value = "01-10";
-                Reads("Halloween: off (your own dates don't count: both are needed, as day-month like 24-10, so the game's dates apply)", "a first day without a last");
+                Reads("Halloween: off (your own dates don't count: both are needed, as day-month like 24-10, so the game's dates apply); Christmas: off", "a first day without a last");
                 ED.Events.Halloween.Start.Value = "";
                 ED.Plugin.Enabled.Value = false;
-                Reads("Halloween: off (the game's own dates)", "the mod switched off, out of season");
+                Reads("Halloween: off; Christmas: off (the game's own dates)", "the mod switched off, out of season");
                 string statusOff = ED.Plugin.StatusShown();
                 if (EdRun.InSeason())
                 {
-                    Reads("Halloween: decorations, ghost, zombie head (the game's own dates)", "the mod switched off, in season");
+                    Reads("Halloween: decorations, ghost, zombie head; Christmas: decorations, Santa hats, snow (the game's own dates)", "the mod switched off, in season");
                     EdRun.Season(false);
                 }
                 ED.Plugin.Enabled.Value = true;
                 Test.Check(wrong.Count == 0, $"\"On today\" reads as it should in {(EdRun.ForceWorks ? 8 : 7) - wrong.Count} of {(EdRun.ForceWorks ? 8 : 7)} settings, and names the decorations exactly when they are up{EdWorld.Some(wrong, 8)}");
                 Test.Check(statusOff == "Off: \"Mod enabled\" is unchecked", $"Status with the mod switched off: \"{statusOff}\"");
-                Test.Check(described == "Halloween (On; ghost Off, zombie head Off)", $"the log's start line would name the same settings as \"{described}\" (Halloween on Always, the ghost and the zombie head on Never)");
+                Test.Check(described == "Halloween (On; ghost Off, zombie head Off), Christmas (Off; decorations Off, Santa hats Off, snow Off)", $"the log's start line would name the same settings as \"{described}\" (Halloween on Always, the ghost and the zombie head on Never; Christmas on Never with its parts, as the tests arrange it)");
                 yield return null;
             }
             finally

@@ -1,21 +1,22 @@
 [center][size=6][b][color=#f0b45a]GK2 Event Decorations[/color][/b][/size]
-[size=4]Halloween in Graveyard Keeper 2 when you want it: on the game's dates, on your own, all year, or never.[/size]
+[size=4]Halloween and Christmas in Graveyard Keeper 2 when you want them: on the game's dates, on your own, all year, or never.[/size]
 
-[size=3]The game puts up its Halloween from 24 October to 7 November, by your PC's date: decorations in the village and beyond, a ghost walking at night, a Halloween head for zombies. This mod hands you the switch, and lets you pick which decorations show and where.[/size]
+[size=3]The game puts up its Halloween from 24 October to 7 November, by your PC's date: decorations in the village and beyond, a ghost walking at night, a Halloween head for zombies. Its Christmas, from 17 December to 10 January, brings Christmas trees and lights, Santa hats and a snowy day each week. This mod hands you the switch for each, and lets you pick which decorations show and where.[/size]
 
 [img]https://raw.githubusercontent.com/dreasgrech/GK2QOLMods/main/media/event-decorations/halloween.png[/img][/center]
 [line]
-[size=3][b]Out of season nothing changes until you choose.[/b] The mod starts on [b]By date[/b], the game's own dates. For Halloween today, open the options and set [b]Halloween[/b] to [b]Always[/b].[/size]
+[size=3][b]Out of season nothing changes until you choose.[/b] The mod starts on [b]By date[/b], the game's own dates. For Halloween today, open the options and set [b]Halloween[/b] to [b]Always[/b] (the same for Christmas on its own tab).[/size]
 
 [line]
 [size=5][b][color=#f0b45a]What you get[/color][/b][/size]
 
-[size=4][b]Halloween when you want it[/b][/size]
+[size=4][b]Each event when you want it[/b][/size]
 [list]
 [*][size=3][b]By date[/b]: the game's dates, or your own: type a first and a last day as day-month ([i]01-10[/i] to [i]30-11[/i]; over the new year works too).[/size][/*]
 [*][size=3][b]Always[/b]: every day of the year.[/size][/*]
-[*][size=3][b]Never[/b]: no Halloween, on its dates too.[/size][/*]
+[*][size=3][b]Never[/b]: not at all, on its dates too.[/size][/*]
 [/list]
+[size=3]Halloween and Christmas each have their own.[/size]
 
 [size=4][b]It switches at once[/b][/size]
 [size=3]The decorations go up or come down the moment you change the setting. No reload, no restart. The same street on Never and on Always:[/size]
@@ -37,8 +38,14 @@
 
 [center][img]https://raw.githubusercontent.com/dreasgrech/GK2QOLMods/main/media/event-decorations/night.png[/img][/center]
 
+[size=4][b]Christmas[/b][/size]
+[size=3]Christmas is three things too, and each can stay out on its own: the decorations, the Santa hats (two zombie heads and two of the townsfolk), and the snow on the day of Wrath each week. Its decorations are on or off for each of 11 areas (the village, the port, the crossroads, your grounds, the warehouse, and inside your house, the tavern, the restaurant, the barracks, the warehouse and the astrologer's tower) and by kind: Christmas trees, wreaths, bells, candles, garlands, other decorations and Santa's shadow. The candle glow can go out, and the Christmas trees can be made walk-through.[/size]
+
+[size=4][b]The game's own switch[/b][/size]
+[size=3]The game has its own events switch in its Settings window while an event is on. An event left on [b]By date[/b] with the game's dates follows it. [b]Always[/b], [b]Never[/b] and your own dates win over it.[/size]
+
 [size=4][b]What shows today[/b][/size]
-[size=3]The options' first tab has an [b]On today[/b] line: what of Halloween shows right now, with your settings as they are.[/size]
+[size=3]The options' first tab has an [b]On today[/b] line: what of each event shows right now, with your settings as they are.[/size]
 
 [size=4][b]In your language[/b][/size]
 [size=3]The options follow the game's language: English, German, Spanish, French, Brazilian Portuguese, Russian, Polish, Turkish, Japanese, Simplified Chinese and Korean.[/size]
@@ -47,7 +54,7 @@
 [size=3]The decorations are scenery the game puts up when a save loads, never saved objects. A save made with the mod loads fine without it.[/size]
 
 [size=4][b]Later events[/b][/size]
-[size=3]Halloween is the only event the game has today. If a game update adds another one, this version leaves it to the game: it shows on the game's dates, and its options come with an update of the mod.[/size]
+[size=3]Halloween and Christmas are the events the game has today. If a game update adds another one, this version leaves it to the game: it shows on the game's dates, and its options come with an update of the mod.[/size]
 
 [line]
 [size=5][b][color=#f0b45a]Settings[/color][/b][/size]
@@ -56,7 +63,7 @@
 
 [center][img]https://raw.githubusercontent.com/dreasgrech/GK2QOLMods/main/media/event-decorations/settings-row.png[/img][/center]
 
-[size=3]The [b]General[/b] tab has the mod's switch, its status and the On today line. The [b]Halloween[/b] tab has everything else: when, your own dates, the parts, the areas and the kinds. Every row has a description, and [b]Defaults[/b] sets a tab back.[/size]
+[size=3]The [b]General[/b] tab has the mod's switch, its status and the On today line. The [b]Halloween[/b] and [b]Christmas[/b] tabs have everything else: when, your own dates, the parts, the areas and the kinds. Every row has a description, and [b]Defaults[/b] sets a tab back.[/size]
 
 [center][img]https://raw.githubusercontent.com/dreasgrech/GK2QOLMods/main/media/event-decorations/options-halloween.png[/img][/center]
 
@@ -80,7 +87,7 @@ Otherwise (an older build), install the [url=https://www.nexusmods.com/site/mods
 [/list]
 [size=3][b]Safe for your save.[/b] The mod adds nothing to it. Saves made with it load without it.
 
-[b]Game updates.[/b] Built for game v1.013.4. After a game update the mod checks the game's code at start. If the game changed or removed something the mod uses, the mod stays off until an updated version: the options' Status line and the log say so, and Halloween follows the game's dates meanwhile.
+[b]Game updates.[/b] Built for game v1.014.3. After a game update the mod checks the game's code at start. If the game changed or removed something the mod uses, the mod stays off until an updated version: the options' Status line and the log say so, and the events follow the game meanwhile.
 
 [b]Uninstall.[/b] Delete the folder [b]GK2EventDecorations[/b] from [i]BepInEx\plugins[/i]. Your saves need nothing: they load in the plain game as they are.
 

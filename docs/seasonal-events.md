@@ -230,3 +230,102 @@ The mod's handling needs no change and stays, for saves made on earlier builds a
 - `GhostHome.Tick` (Halloween off, the ghost away from home and still) fires `roll_action`, which still ends in Set WGO
   Position (`RT_spot`); the game's `StartEvent` does the same a second after a load, whichever comes first.
 - Both ask the same gate (`Flow_IsHalloweenEvent`), which the mod answers, so Halloween on Always keeps the ghost out.
+
+## Game 1.014 (2026-12-18): Christmas, the game's own switch and live refresh
+
+Read from the 1.014.3 decompile and bundles (Steam 27480838; `docs/game-update-27480838.md`). Not yet seen in game.
+**Event Decorations 1.0.1 is disabled on 1.014** (its gate: `HalloweenHeadSkinOverride.Replace` and `Resolve` gone,
+`IsHalloweenEvent()` changed) and does not build (its head patch names the gone `Resolve`).
+
+### What the game has now
+
+- **Two events.** `TemporaryEventDates`: Halloween 24 Oct to 7 Nov as before; **Christmas 17 Dec to 10 Jan**
+  (`IsChristmasEvent()` / `IsChristmasEvent(DateTime)`, the same wrapping month-day rule). New `IsAnyEventDate()`.
+- **The game's own on/off switch.** `GameSettings.temporaryEventsEnabled` (default on, in the game's settings file,
+  not the save). Both no-date gates are now `AreEventsEnabled() && <date check>`. The game's Settings window shows the
+  row ("ui_off"/"ui_on") **only while the real date is in an event** (`IsAnyEventDate`), one switch for both events.
+- **The game's own live switch.** Changing that row calls `NotifyEventStateChanged` (`StateVersion++`, the event
+  `OnEventStateChanged`), and `TemporaryEventContentRefresher.Refresh` then, in a running game: unloads every loaded
+  conditional part whose `ShouldLoad` now says no (`GameSceneConfig.UnloadDisallowedConditionalContent`, new), loads
+  the missing ones (`WorldData.AddMissingConditionalContent`), runs Christmas's snow rows for today
+  (`RefreshDayEventLogic`), and with events switched off in Halloween's season runs the ghost's go-home row. Lying
+  and carried zombies redraw their heads (`DropViewAtomMesh` listens to the event).
+- **Christmas decorations:** `RuinedTemple_ContentPart_9_ChristmasData`, RuinedTemple content entry 31 (Halloween's is
+  29), its condition `ChristmasConditionalLoad` (`ShouldLoad` = `IsChristmasEvent()`). Like Halloween's part it writes
+  **nothing into the save** (no wgos, wsos, zones or unique ids; `keepLoaded` 1, not auto-loaded). 923 objects, 19
+  colliders. Areas (the part's groups under `ChristmasDecorationsStatic`): indoors **InteriorPlayerHouse,
+  InteriorPortClub, InteriorTavern, InteriorBarracks, InteriorWarehouse, InteriorStargazer**; outdoors **Crossroads,
+  PlayerZone, Village, Port, Warehouse**. Kinds by object name: `common_xmas_wreath*`, `common_xmas_bells`,
+  `common_xmas_candle*` (with `CandleVFX`, `Fire_1_fx`, light halos), `common_xmas_tree*`, `common_xmas_garland`,
+  `common_outelements_xmas` / `common_outelements_04`, `DecorLight` / `Point Light` / `LightFakerCircle` (glow),
+  `CapsuleObstacle` (blockers), `Fireflies`. Plus **`SantaShadow`** beside the static group: an animated picture with
+  a trigger box and a sound object (`santa's_bells.ogg` is new), most likely the flying Santa's shadow; its class
+  and what triggers it were not traced, and a separate `WorldFxs/SantaShadow.prefab` exists too (its spawner unread). Areas and kinds differ from Halloween's (no Dungeons, Restaurant or Astrologer; new Port club, Stargazer,
+  Crossroads), so Halloween's area table cannot be reused as it is.
+- **Heads.** `ChristmasHeadSkinOverride`: 1051 -> 1061 and 1050 -> 1062 (zombie heads: Santa hats; the lying and
+  held pictures exist), 124 -> 127 and 660 -> 662 (two people's heads, the changelog's "santa hat or two"; whose: to
+  see in game). Halloween's table is still only 1051 -> 1060. Both are read through one place,
+  `TemporaryEventHeadSkinOverride.Resolve`: **Halloween first, then Christmas**, else the head itself. Its callers as
+  in 1.012 (`SkinPresetGK2` 3x, `SkinChangerGK2`, `UIWorkerIcon`, `DropViewAtomMesh` 4x).
+- **Snow, which does write into the save.** Two new daily `GameLogicDef` rows: `christmas_snow_start` on `day_wrath`
+  with condition `IsChristmasEvent()`: `SetWeatherState("SnowCalm")`, `SetPPar("snow_calm",1)`; `christmas_snow_end`
+  on `day_wrath` later that day with condition `PPar("snow_calm")`: `ResetWeatherState()`, `SetPPar("snow_calm",0)`.
+  So one day a week snows, the weather state and the player parameter are saved, and the end row asks only the
+  parameter: a snow day ends by itself whatever the date or a mod says. New global script `Weather_SnowCalm_OnExit`
+  (adds `snow_calm` to the player). Snow is a new weather state (the weather study of 2026-11-20 has none).
+- **Scripts:** `Flow_IsHalloweenEvent` now has an `events` input (Halloween or Christmas); `LazyExpression` has
+  `IsChristmasEvent()`. The ghost's rows and graph are as in 1.013.
+
+### What it means for the mod (to agree; nothing built)
+
+1. **Fix for 1.014 alone:** the head patch onto `TemporaryEventHeadSkinOverride.Resolve`, which now answers both
+   events: with our Halloween setting deciding Halloween's table and the game (or our Christmas setting) deciding
+   Christmas's, in the game's order. The truth table (`HarmonyHarness-EventDecorations`) gets the Christmas columns.
+2. **Our date-overload patch has new callers.** `IsHalloweenEvent(DateTime)` is asked by `IsAnyEventDate` (whether
+   the game shows its Settings row) and by the refresher (whether to send the ghost home). Our prefix answers the
+   ghost setting whatever date is asked; with Halloween on Always the game would show its events row on any date.
+   Answer it only for today's date, or leave the date overload to the game now that the inlining guard has a cost.
+   The no-date prefix also answers `TemporaryEventHeadSkinOverride.Resolve`'s first question (Halloween?), so with the
+   ghost on Always Halloween's head table would win over Christmas's in Christmas: the head patch (point 1) must answer
+   the head on its own, not through that gate. And the `AddMissingConditionalContent` postfix now runs mid-game too,
+   from the refresher, not only while a save loads.
+3. **The game's switch against ours:** (decided 2026-12-18, the user: **the mod's settings win**) our no-date gate prefix replaces `AreEventsEnabled() &&` too, so a player who
+   set the game's events Off still sees what the mod forces on. **The user's call:** the mod's settings win (as now),
+   or the game's Off wins over the mod's Always.
+4. **Live switching:** the mod's own unload/load can become the game's (`TemporaryEventDates.NotifyEventStateChanged()`
+   after a setting changes): the same `ShouldLoad` and `AddMissingConditionalContent` we patch, plus the zombie
+   heads redrawn and the snow rows run. To read first: whether `NotifyEventStateChanged` from our window is safe at
+   every moment ours is (the refresher returns unless the game is in play).
+5. **Christmas in the mod** (the user, 2026-12-18: **in the same release as the 1.014 fix**): a second event beside Halloween with the same
+   modes and own dates; its parts: the decorations (with the eleven areas and the kinds above, glow, blockers, Santa's
+   shadow), the Santa hats (zombies and the two people), and the snow. **Snow writes into the save** (weather state
+   and `snow_calm`): forcing it on out of season leaves a snow day in a save, but the end row needs only the
+   parameter, so it ends by itself; switching Christmas off mid-snow is handled by the game's own refresher (end row
+   run when the start condition is false). A snow switch defaulting to "with Christmas" keeps the save the game's own.
+
+### Built 2026-12-18 (not yet seen in game)
+
+All five points above, as proposed, with the user's two answers (Christmas in the same release; the mod's settings win
+over the game's events switch, while "By date" with the game's dates is the game's to decide, switch included):
+
+- `EventHeads.cs`: one prefix on `TemporaryEventHeadSkinOverride.Resolve` for both events. Both head parts left to the
+  game: the game's own Resolve runs, bypassed. Otherwise Halloween's table when its zombie-head part says so, then
+  Christmas's for a head Halloween's didn't swap, when the Santa-hats part says so; never through the gates.
+- `Christmas.cs`: Christmas's settings (mode, own dates; parts Decorations, SantaHats, Snow; the 11 areas; kinds Trees,
+  Wreaths, Bells, Candles, Garlands, OtherDecorations, SantaShadow; CandleGlow, BlockTheWay) and its patches (both gate
+  overloads answer the snow part; `ChristmasConditionalLoadContentPart.ShouldLoad` the decorations, bypassed when left
+  to the game). Area names as the Halloween tab's where a group stands in the same place (by the items' mean positions:
+  InteriorStargazer = Halloween's Astrologer area, InteriorPortClub = its Restaurant); the outdoor Warehouse beside
+  "Warehouse inside".
+- `Decorations.cs`: one `DecorationSet` per event. Christmas's groups have no prefix, Santa's shadow is an object
+  beside the static root (a kind), the glow names add "Point Light" (the candles' real lights) and "Fireflies" (the
+  trees' twinkling), the blockers are the trees' "CapsuleObstacle" colliders (Santa's box is no blocker).
+- `Events.Changed`: after a setting changes in a game, `TemporaryEventDates.NotifyEventStateChanged()`: the game's
+  refresher matches the content, runs the snow rows for today, and the zombie views redraw their heads.
+- The date overload's prefix still answers the scripts' part for any date (point 2): the game's Settings row shows
+  while the mod forces an event on. Left as it is: with the mod's settings winning, the row's switch changes only what
+  is left to the game.
+- Proof so far: the offline truth table (both events, the mod on and off, the game's switch on and off: 36,049 checks
+  over 2,880 combinations, all passing), `tests/CecilScan-EventDecorations` all passing, the in-game suite built (new
+  Christmas tests: gate/condition/hats/snow row in every combination, the two head tables, the decorations in the
+  world), not yet run.

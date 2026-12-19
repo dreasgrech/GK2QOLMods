@@ -15,7 +15,7 @@ page.
 
 | Check | Where | Runs |
 |---|---|---|
-| The in-game suite, 49 tests | `tools/GK2QOLMods.Tests/EventDecorations/` | In the game, from GK2 Mod Test Bench's panel (F4): Run on the row "GK2 Event Decorations" |
+| The in-game suite, 58 tests | `tools/GK2QOLMods.Tests/EventDecorations/` | In the game, from GK2 Mod Test Bench's panel (F4): Run on the row "GK2 Event Decorations" |
 | The truth table, 720 combinations of the settings in three seasons (2430 while a part had three choices) | `tests/HarmonyHarness-EventDecorations` | Offline (`tools/release-scans.sh`), .NET Framework, the built DLL's real patches on the game's real methods |
 | The mod's game code: one event gate, the members it patches | `tests/CecilScan-EventDecorations`, the dependency manifest (`tools/DepManifest verify`) | Offline, `release-scans.sh` |
 | No framework type outside `FrameworkLink`, every patch class listed | `tests/FrameworkScan` | Offline, `release-scans.sh` |
@@ -30,7 +30,8 @@ game's head table, its expression function or the ghost's two balance rows.
 
 - The game closed: `dotnet build tools/GK2QOLMods.Tests -c Release -p:Deploy=true` (after the mods' own Release build
   and with GK2 Mod Test Bench deployed).
-- In a loaded save: **F4, Run on "GK2 Event Decorations"**. About a minute. The decorations go up and down several
+- In a loaded save: **F4, Run on "GK2 Event Decorations"**. A few minutes (the layout test in 11 languages and the
+  pictures take the most; the pictures move the camera over the town). The decorations go up and down several
   times and the options window opens and closes by itself. Nothing has to be arranged first: every test makes the
   state it starts from (the settings, the season, the ghost at home, no window of ours open) and the run puts back
   what it found; the bench itself waits until the keeper walks freely.
@@ -46,6 +47,9 @@ What a run holds and gives back, also when it is ended from outside (the suite's
 - **The mod's log**: a warning during the run is either one a test provoked on purpose (a date that isn't one,
   decorations changed behind the mod's back) or a failure of the last-but-one check.
 - **The language of the mod's windows**, and **the options window closed**.
+- **The game's language** (the layout test and the window's pictures switch it, unsaved, for each language's fonts) and
+  **the game's camera** (the pictures move the world camera with its brain off and hide the HUD; with it the world
+  held still for the comparison shots, `Time.timeScale` and the lights' flicker, and Santa's flyover put back).
 
 Nothing is saved by the tests. Two things a run can leave until the game redraws them: a zombie picture drawn in a
 frame where a test had the Halloween head on (the head swap is display only), and the ghost's own `current_point`
@@ -103,6 +107,7 @@ playing, `none` not checked by anything.
 | Nothing of the decorations in the save | T "put up and taken down ..." and "many times over" (the scene's saved lists counted before and after) |
 | "could not be taken down", "could not be put up", a game with another layout (`root == null`), the two catch blocks | **none**: each needs the game to refuse or to be another version |
 | Villagers' paths after a switch ("they follow at the next load") | **hand**, and cosmetic |
+| How Christmas's decorations look, area by area, Santa's shadow, a Santa hat | T Pictures (2026-12-19): the world camera stepped over each area's group (its brain off, the rotation and lens kept, whole pixels of what it renders into), the views overlapping by 4 pixels a side and only their inside stitched (the screen's outermost line is drawn dark) into `BepInEx\GK2-ed-pictures\<time>\christmas-NN-<Area>.png`, at most 24 million pixels (Village whole at 1440p); checked: the 11 groups and Santa's shadow up, 112 items (another count is a warning), every area drawn, its whole box pictured, not blank, no seam line darker than the lines around it by more than 12 of 255, and, at the view holding most of the group, the group switched off changing more pixels inside its renderers' screen rects than twice the same view shot twice, the three shots taken with the world held still (`EdCamera.Freeze`: `Time.timeScale` 0, the lights' flicker and the clouds' wind scroll, which run on real time, held, NGSS's temporal shadow jitter cleared; the residual noise said per area, with the whole view's counts beside the mask's). Santa's shadow, its own test: its trigger's settings read from its `AnimationColliderTriggerComponent` (5% on entering the box, a 50-60 s wait after a flyover, trigger "fire" on Pivot's Animator; nothing on leaving), its picture (Pivot/GFX) off at rest, then the flyover fired here, pictured while it crosses (`christmas-santa-NN.png`, the camera following its bounds) and put back (trigger cleared, animator rebound, transforms and sprites as they were, the bells stopped; also by the camera's hold). A townsperson with head 124 or 660 in the Santa hat (127, 662: the lookup and the head's sprite), searched where the camera looks: the keeper's spot, then every view of each outdoor area, a second at each; skipped only when none was found (the heads seen per area said). The look itself **hand** (the pictures) |
 
 ### `GhostHome.cs`
 
@@ -140,9 +145,11 @@ playing, `none` not checked by anything.
 |---|---|
 | Each shipped file found beside the DLL and read without a complaint, a current line for every word | T Languages: "every shipped language ..." (in the game, from the deployed folder); S TranslationScan, l10n-sync |
 | A text for every row in every language, the sentences that take a value still taking it | T Languages: "in every language each row has its text ..." |
-| Every character having a glyph | T Languages: "in the game's own language ...": **only for the language the game is in** (the fonts are the game's for its language). For another language: set the game to it and run that test |
+| Every character having a glyph | T Languages: "in every language of the game, in its own font ..." (2026-12-19): the game's language switched to each of its 11 as its Settings window does (unsaved), the window opened in it, every text of all three tabs (Christmas's too), every description, every choice's word, the Defaults question and the two lines' longest values asked of the font each is drawn in; T Languages: "in the game's own language ..." the same for the language the game is in |
+| Every text fitting its box in every language | T Languages: "in every language of the game, in its own font ..." (`EdLayoutTests`, the window library's `dev/TextRoom.cs`): per language and tab, each text's room (a one-line text at its smallest size, a wrapped one its height), where it is drawn against its box, the descriptions at 75%, every choice's word on its dropdown's face and in its open list at 80%, "On today" and Status in their longest cases, each shown in its own row (the row's value read from the case for the while, put back after and by the window's hold): the drawn value inside its box (220 wide, the row as tall as the value needs since the library's change of 2026-12-19), the box inside its row, every row of the tab under the one before, and the row's own height back after; a start that went wrong (the long Status sentences) is a check like the rest since that change (a warning before). Every measure in `BepInEx\GK2-ed-text-room.tsv` |
 | "On today" and Status in the game's language (the mod's own 18 words, `EdWords`) | T Languages: "in every language each row has its text ...": per language the two lines as they read, the event named as its tab, "Always" as the part's own choice, the switch by its label, no sentence left English, a number still in its place; T the table and "On today and Status" read them in English (pinned by `EdRun.Arrange`); S TranslationScan, l10n-sync |
 | How it reads and looks | **hand** |
+| How the Christmas tab looks in English, German and Japanese | T Pictures: "the options window's Christmas tab ..." writes the pictures (`BepInEx\GK2-ed-pictures\<time>\window-christmas-<id>[-end].png`), checked for their size and not blank; the look itself **hand** (the pictures) |
 
 ## What only playing shows
 
@@ -153,7 +160,7 @@ playing, `none` not checked by anything.
 5. The Mods menu's Settings button (with the framework), and one full run of the suite without the framework.
 6. A date typed into the window.
 7. The game's own Mods window line for the mod (as a Workshop item).
-8. Another language set in the game: the window's look, and the glyph test run in it.
+8. Another language set in the game: the window's look (since 2026-12-19 the layout test opens the window in every language's font, and the pictures show the Christmas tab in three).
 
 ## Runs
 
@@ -304,3 +311,34 @@ By hand, the user (2026-11-19): dates typed into the boxes of the dev build (`1-
 decorations up by them. Still open by hand: a real save with the fix listening (the keeper sleeping until morning)
 and a load of a save written during the ghost's walk home; the mod's start on a real settings file of 1.0.0 (the
 release rehearsal).
+
+**2026-12-19, four tests new, written and built, not yet run.** "In every language of the game, in its
+own font, every text of the window fits its box ..." (`EdLayoutTests`, measuring with the window library's
+`dev/TextRoom.cs`, the measurer GK2 Donkey API wrote for its own windows, now the library's) closes the glyph test with
+another language set in the game, still open since 2026-11-19: the test sets the game to each language itself. The
+group "Pictures" (`EdPictureTests`): Christmas's decorations area by area and Santa's shadow, a Santa hat, the Christmas
+tab in three languages. The suite holds the game's language and the game's camera for them. Likely at the first run:
+"On today" too long for its value box already in English (a value of two lines in a box one row high): a finding.
+
+**2026-12-19 01:16, the first run of the four** (the pictures in `BepInEx\GK2-ed-pictures\20261219-011604\`): the
+layout test failed "On today" (both events on Always, both by date, out of season, the mod off: a value of two lines
+in a box one row high, running into the row under it) and warned on Status after a start that went wrong, for the same
+reason; the rest passed. The pictures: "Santa's shadow has an enabled renderer" failed, by design (its picture,
+Pivot/GFX, is off until a flyover); "each area's group switched off changes its picture" failed outdoors (two shots of
+the same view differed nearly as much as on against off: Village 378,436 against 445,135 pixels; the water, the
+clouds, the lights and the townsfolk move; the interiors separated clearly, the Tavern 2,499 against 83,804); Village
+capped at 2x2 of the 2x3 views it needs; dark lines at the stitched pictures' seams (the screen's outermost pixel line
+is drawn dark on every side: measured in the pictures, one pixel, about 15-25 of 255 against about 45 beside it); and
+no townsperson with head 124 or 660 at the keeper (inside the house; heads seen: 9001).
+
+**Changed after it (2026-12-19, built, not yet run).** The window library's info rows grow to their value (the user's
+decision: "the library: an info row grows to its value"), and the layout test shows each case in the row itself, so
+Status after a failed start is a check now. The pictures: the views overlap by 4 pixels a side, a seam check; Village
+whole (24 million pixels at most); the comparison at the view holding most of the group, the world held still for its
+three shots and counted inside the group's renderers' screen rects (what the game's code moves on real time, read in
+the decompiled 1.014.3: the cloud shadows' wind scroll, `CloudsController`, and the lights' flicker, `LightFlicker`;
+the rest on scaled time); Santa's flyover its own test (its trigger read: in the game's code the 50-60 s is a wait
+after a flyover, not before one); the Santa hat searched at every outdoor area's views. To read at the next run: the
+residual noise per area with the world held (an INFO line), the probe line's camera effects (NGSS's temporal jitter,
+post-processing's grain and antialiasing: what time can't hold), the seams' largest drop per picture, the flyover's
+state length and how long its picture showed, and the heads seen per area.

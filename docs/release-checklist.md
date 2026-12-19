@@ -103,7 +103,7 @@ patch, new features or settings the minor), in the mod's `Plugin.cs`, its csproj
 goes under the mod's **Unreleased** in `CHANGELOG.md` when it is made; at release that heading becomes the version and
 date, and the entry is the Nexus changelog text.
 
-The user commits and tags; the release notes name the game build (`27081932`, 1.013.4 as of 2026-12-02).
+The user commits and tags; the release notes name the game build (`27480838`, 1.014.3 as of 2026-12-18).
 
 ## 7. The zip and the Nexus page
 
@@ -235,3 +235,17 @@ and 30-11, the `DateForm` line written, the decorations up at the load; the Hall
 its label having changed); one sleep until morning in the dev setup, the first real save with the ghost's fix
 listening; the commit; the Nexus file and the update of the Workshop item 3842586770; the item read through Steam
 and the uploads recorded here.
+
+Run 2026-12-19 for Event Decorations 1.1.0 (game 1.014.3, Steam build 27480838, Unity 6000.3.30f1; 1.0.1 stops on it,
+its head patch's target gone; Christmas with its own tab, the game's own events switch, the info rows that grow to
+their value from the window library at `024c41c`, 68 new lines in each of the ten languages): versions raised in
+`Plugin.cs`, the csproj, both READMEs and `dist/README.md` (there is no versions script in `tools/`), CHANGELOG's
+Unreleased closed as `1.1.0 (2026-12-19)`, the two notes (`docs/nexus/event-decorations-1.1.0-*`), both page texts
+(Christmas, the game's switch, game 1.014.3; the Workshop text 6,545 bytes); `build-dist.sh GK2EventDecorations`
+0 warnings (the DLL 310,272 bytes, its manifest 143 entries, identical with the installed game);
+`release-scans.sh GK2EventDecorations` 19 of 19 green (the offline truth table 36,049 checks over 2,880
+combinations); the dev build deployed again with the game closed. The other four dist DLLs left as released. A
+settings file 1.0.1 wrote, for `--cfg`: `tests/fixtures/GK2EventDecorations/settings-1.0.1-halloween-always.cfg`
+(from 1.0.1's rehearsal of 2026-12-03: Halloween Always, own dates 01-11 to 30-11). The zip waits for the commit
+(`make-release-zip.py` takes `Languages/` only committed); its Workshop staging replaces the folder of the 1.0.1
+upload in `workshop/GK2EventDecorations/` (not in git).

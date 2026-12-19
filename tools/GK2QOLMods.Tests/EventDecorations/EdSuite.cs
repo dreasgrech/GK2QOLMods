@@ -22,7 +22,8 @@ namespace GK2QOLMods.Tests
         internal const string ModGuid = EdRun.ModGuid;
 
         private const string Mod = "The mod", Found = "As the player has it", Dates = "The player's own dates", Told = "What the game is told",
-            World = "The decorations in the world", Ghost = "The ghost", Window = "The options window", Languages = "Languages", Others = "Other mods and later games";
+            World = "The decorations in the world", Ghost = "The ghost", Window = "The options window", Languages = "Languages",
+            Pictures = "Pictures (BepInEx\\GK2-ed-pictures)", Others = "Other mods and later games";
 
         // Nothing of the mod's own types is touched here: the suite is added whether the mod is installed or not, and
         // a method that names the mod's types is only compiled when it first runs.
@@ -31,13 +32,17 @@ namespace GK2QOLMods.Tests
             TestSuite s = TestBench.Suite(ModGuid, "GK2 Event Decorations");
             s.CanStart = () => Chainloader.PluginInfos.ContainsKey(ModGuid) ? null : "GK2 Event Decorations isn't installed";
 
-            // Ended in reverse: the window closed, the language back, the season the calendar's again, then the
-            // settings (and with them the world), the log's listener last.
+            // Ended in reverse: the camera given back, the window closed, the game's language and the windows' back,
+            // the season the calendar's again, then the settings (and with them the world), the log's listener last.
             s.AddHold("the mod's log, listened to", EdRun.BeginListen, EdRun.EndListen);
             s.AddHold("the player's settings", EdRun.HoldSettings, EdRun.GiveSettingsBack);
             s.AddHold("the game's own dates, which the tests can turn", EdRun.BeginSeason, EdRun.EndSeason);
             s.AddHold("the language of the mod's windows", EdHolds.KeepLanguage, EdHolds.LanguageBack);
+            // the game's own language (the layout test and the window's pictures switch it, unsaved, for its fonts)
+            s.AddHold("the game's language", EdGameLanguage.Keep, EdGameLanguage.Back);
             s.AddHold("the options window, closed again", EdHolds.Nothing, EdHolds.CloseWindow);
+            // the world camera moved for the pictures, its brain off, the HUD hidden: given back first
+            s.AddHold("the game's camera", EdCamera.Hold, EdCamera.Give);
             s.BeforeRun = run => EdHolds.Before();
             s.AfterEach = test => EdHolds.Between();
 
@@ -61,6 +66,8 @@ namespace GK2QOLMods.Tests
             s.Add(Told, "every combination of the settings: the gate, the decorations at a load, the zombie head, the ghost's rows, \"On today\"", EdAnswerTests.Table);
             s.Add(Told, "no part's setting reaches another: each of the three on Never while the other two show", EdAnswerTests.Leaks);
             s.Add(Told, "the zombie head is swapped by the game's own table, and only by it", EdAnswerTests.Head);
+            s.Add(Told, "Christmas (game 1.014): the gate, the decorations' condition, the Santa hats and the snow row hear what its settings say", EdChristmasTests.Told);
+            s.Add(Told, "Christmas's and Halloween's head tables together: the game's order, each part takes away its own table only", EdChristmasTests.Heads);
 
             s.Add(World, "put up and taken down at once by the setting, nothing of them in the save", EdWorldTests.UpAndDown);
             s.Add(World, "with every switch on the mod leaves them as the game made them", EdWorldTests.AsTheGameMakesThem);
@@ -76,6 +83,8 @@ namespace GK2QOLMods.Tests
             s.Add(World, "after a load, decorations that don't match the settings are said and put right", EdWorldTests.AfterALoad);
             s.Add(World, "up and down many times over leaves nothing behind", EdWorldTests.ManyTimes);
             s.Add(World, "what was switched stays so while the game runs on (seven seconds)", EdWorldTests.Stays);
+            s.Add(World, "Christmas's decorations: up and down by the setting, each area, kind, Santa's shadow, glow and blocking switch", EdChristmasTests.World);
+            s.Add(World, "the game's own events switch (game 1.014) against the mod: By date follows it, Always and Never win over it", EdChristmasTests.GameSwitch);
 
             s.Add(Ghost, "the ghost's script and its two rows in the balance hear what the Ghost setting says", EdGhostTests.Told);
             s.Add(Ghost, "told to start its evening, the ghost goes out only when the mod says Halloween, and its next step without takes it home", EdGhostTests.Walks);
@@ -93,6 +102,12 @@ namespace GK2QOLMods.Tests
             s.Add(Languages, "every shipped language is found and read without a complaint, with a current line for every word", EdLanguageTests.Files);
             s.Add(Languages, "in every language each row has its text and the sentences are translated", EdLanguageTests.Words);
             s.Add(Languages, "in the game's own language every character of the window has a glyph", EdLanguageTests.Glyphs);
+            s.Add(Languages, "in every language of the game, in its own font, every text of the window fits its box and every character has a glyph; \"On today\" and Status in their longest cases (BepInEx\\GK2-ed-text-room.tsv)", EdLayoutTests.EveryLanguage);
+
+            s.Add(Pictures, "Christmas's decorations, area by area, pictured from the world camera; each area's group switched off changes its picture, the world held still", EdPictureTests.World).HidesBench = true;
+            s.Add(Pictures, "Santa's shadow: its trigger as the game set it, and its flyover fired, pictured while it crosses and put back", EdPictureTests.Santa).HidesBench = true;
+            s.Add(Pictures, "a townsperson whose head Christmas swaps (124, 660) wears the Santa hat, pictured", EdPictureTests.Hats).HidesBench = true;
+            s.Add(Pictures, "the options window's Christmas tab in English, German and Japanese, pictured at the top and at the end", EdPictureTests.Window).HidesBench = true;
 
             s.Add(Others, "with GK2 Mod Framework: its Settings button opens the mod's own window", EdOtherTests.ModsMenu);
             s.Add(Others, "an event a later game adds is left to the game: named, not switched (a made-up one)", EdOtherTests.LaterEvent);
@@ -137,6 +152,7 @@ namespace GK2QOLMods.Tests
 
         internal static void CloseWindow()
         {
+            EdLayoutTests.PutBackValue(); // an info row the layout test shows its cases in: its own value again
             if (UI.OptionsWindow.IsOpen) UI.OptionsWindow.TestClose(back: true);
         }
 

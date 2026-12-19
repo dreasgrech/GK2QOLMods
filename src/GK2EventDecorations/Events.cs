@@ -231,15 +231,22 @@ namespace GK2EventDecorations
         }
     }
 
-    // The events this version of the mod knows: Halloween, the only one the game has (1.012.9). An event a later game
-    // adds is left to the game entirely, on purpose (the user, 2026-11-18): nothing is known of what such an event
-    // places, starts or saves until it has been read (as Halloween's was, docs/seasonal-events.md), so the mod gives
-    // the player no switch for it; it is named once in the log (OtherGates), and support comes with a new version.
+    // The events this version of the mod knows: Halloween, and Christmas since game 1.014 (both the game has). An event a
+    // later game adds is left to the game entirely, on purpose (the user, 2026-11-18): nothing is known of what such an
+    // event places, starts or saves until it has been read (as Halloween's and Christmas's were,
+    // docs/seasonal-events.md), so the mod gives the player no switch for it; it is named once in the log (OtherGates),
+    // and support comes with a new version.
+    //
+    // The game's own events switch (game 1.014, GameSettings.temporaryEventsEnabled, a row of its Settings window while an
+    // event is on): an event on By date with the game's dates is the game's to decide, its switch included; the mod's
+    // Always, Never and own dates are the mod's word and win over it (the user, 2026-12-18).
     internal static class Events
     {
         internal const string HalloweenName = "Halloween";
+        internal const string ChristmasName = "Christmas";
 
         internal static GameEvent Halloween;
+        internal static GameEvent Christmas;
 
         // While above zero our gate prefixes let the game's own date check run (GameDates).
         internal static int Bypass;
@@ -252,15 +259,21 @@ namespace GK2EventDecorations
                 "Always (On): every day. Never (Off): no Halloween at all. Its decorations, ghost and zombie head each show " +
                 "with Halloween, or can be switched off on their own (Never).",
                 " (24 October to 7 November)");
+            Christmas = new GameEvent(ChristmasName);
+            Christmas.Bind(config,
+                "By date (Auto): Christmas on the game's own dates (17 December to 10 January), or on your own dates below. " +
+                "Always (On): every day. Never (Off): no Christmas at all. Its decorations, Santa hats and snow each show " +
+                "with Christmas, or can be switched off on their own (Never).",
+                " (17 December to 10 January)");
         }
 
-        // The game's own answer for the event today, past our patches.
+        // The game's own answer for the event today, past our patches (since game 1.014 its events switch included).
         internal static bool GameDates(GameEvent e)
         {
             Bypass++;
             try
             {
-                return TemporaryEventDates.IsHalloweenEvent();
+                return e == Christmas ? TemporaryEventDates.IsChristmasEvent() : TemporaryEventDates.IsHalloweenEvent();
             }
             finally
             {
@@ -280,7 +293,7 @@ namespace GK2EventDecorations
             for (int i = 0; i < methods.Length; i++)
             {
                 string name = EventName(methods[i]);
-                if (name != null && name != HalloweenName && !names.Contains(name))
+                if (name != null && name != HalloweenName && name != ChristmasName && !names.Contains(name))
                 {
                     names.Add(name);
                 }
@@ -305,12 +318,37 @@ namespace GK2EventDecorations
             return n.Substring(2, n.Length - "IsEvent".Length);
         }
 
-        // One sentence for the log: Halloween's mode, its own dates when they count, the parts that don't follow it.
+        // A setting of the mod changed, in a game: the game is told its events changed, as its own Settings switch tells it
+        // (TemporaryEventDates.NotifyEventStateChanged, game 1.014). Its refresher then takes conditional content down and
+        // puts it up by ShouldLoad (the decorations, which Decorations.Sync has matched already), runs Christmas's snow rows
+        // for today (a snow day started, or ended once the gate says no), and the lying and carried zombies redraw their
+        // heads. Outside a game the refresher does nothing; the next load reads the settings anyway.
+        internal static void Changed()
+        {
+            try
+            {
+                MainGame game = MainGame.Instance;
+                if (game == null || game.gameState != MainGame.GameState.InGame)
+                {
+                    return;
+                }
+                TemporaryEventDates.NotifyEventStateChanged();
+            }
+            catch (Exception e)
+            {
+                Plugin.Log.LogWarning($"Telling the game its events changed failed; heads and snow follow at the next load. {e.GetType().Name}: {e.Message}");
+            }
+        }
+
+        // One sentence for the log: each event's mode, its own dates when they count, the parts that don't follow it.
         internal static string Describe()
         {
-            GameEvent e = Halloween;
+            return Describe(Halloween, GK2EventDecorations.Halloween.Overrides()) + ", " + Describe(Christmas, GK2EventDecorations.Christmas.Overrides());
+        }
+
+        private static string Describe(GameEvent e, string overrides)
+        {
             string window = e.CustomWindow();
-            string overrides = GK2EventDecorations.Halloween.Overrides();
             return e.Name + " (" + e.Mode.Value + (window != null && e.Mode.Value == EventMode.Auto ? " " + window : "") + (overrides.Length > 0 ? "; " + overrides : "") + ")";
         }
     }

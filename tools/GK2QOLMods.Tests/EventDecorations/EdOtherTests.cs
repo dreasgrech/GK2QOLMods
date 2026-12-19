@@ -122,8 +122,8 @@ namespace GK2QOLMods.Tests
                 }
             }
             string today = ED.OptionsPage.Today();
-            Test.Check(string.Join(", ", sections) == "General, Halloween, Safety" && string.Join(", ", tabs) == "General, Halloween" && today == "Halloween: off",
-                $"the mod's settings are Halloween's alone: the cfg's sections {string.Join(", ", sections)}; the window's tabs {string.Join(", ", tabs)}; \"On today\" reads \"{today}\"");
+            Test.Check(string.Join(", ", sections) == "Christmas, General, Halloween, Safety" && string.Join(", ", tabs) == "General, Halloween, Christmas" && today == "Halloween: off; Christmas: off",
+                $"the mod's settings are Halloween's and Christmas's alone: the cfg's sections {string.Join(", ", sections)}; the window's tabs {string.Join(", ", tabs)}; \"On today\" reads \"{today}\"");
         }
 
         // A line of the mod's in this session's log file holding the text (the mod's start is before any run).
