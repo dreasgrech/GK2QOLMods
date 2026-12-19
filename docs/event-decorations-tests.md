@@ -15,7 +15,7 @@ page.
 
 | Check | Where | Runs |
 |---|---|---|
-| The in-game suite, 58 tests | `tools/GK2QOLMods.Tests/EventDecorations/` | In the game, from GK2 Mod Test Bench's panel (F4): Run on the row "GK2 Event Decorations" |
+| The in-game suite, 64 tests (5 of them the store pages' picture makers) | `tools/GK2QOLMods.Tests/EventDecorations/` | In the game, from GK2 Mod Test Bench's panel (F4): Run on the row "GK2 Event Decorations" |
 | The truth table, 720 combinations of the settings in three seasons (2430 while a part had three choices) | `tests/HarmonyHarness-EventDecorations` | Offline (`tools/release-scans.sh`), .NET Framework, the built DLL's real patches on the game's real methods |
 | The mod's game code: one event gate, the members it patches | `tests/CecilScan-EventDecorations`, the dependency manifest (`tools/DepManifest verify`) | Offline, `release-scans.sh` |
 | No framework type outside `FrameworkLink`, every patch class listed | `tests/FrameworkScan` | Offline, `release-scans.sh` |
@@ -118,6 +118,7 @@ playing, `none` not checked by anything.
 | "could not be taken down", "could not be put up", a game with another layout (`root == null`), the two catch blocks | **none**: each needs the game to refuse or to be another version |
 | Villagers' paths after a switch ("they follow at the next load") | **hand**, and cosmetic |
 | How Christmas's decorations look, area by area, Santa's shadow, a Santa hat | T Pictures (2026-12-19): the world camera stepped over each area's group (its brain off, the rotation and lens kept, whole pixels of what it renders into), the views overlapping by 4 pixels a side and only their inside stitched (the screen's outermost line is drawn dark) into `BepInEx\GK2-ed-pictures\<time>\christmas-NN-<Area>.png`, at most 24 million pixels (Village whole at 1440p); checked: the 11 groups and Santa's shadow up, 112 items (another count is a warning), every area drawn, its whole box pictured, not blank, no seam line darker than the lines around it by more than 12 of 255, and, at the view holding most of the group, the group switched off changing more pixels inside its renderers' screen rects than twice the same view shot twice, the three shots taken with the world held still (`EdCamera.Freeze`: `Time.timeScale` 0, the lights' flicker and the clouds' wind scroll, which run on real time, held, NGSS's temporal shadow jitter cleared; the residual noise said per area, with the whole view's counts beside the mask's). Santa's shadow, its own test: its trigger's settings read from its `AnimationColliderTriggerComponent` (5% on entering the box, a 50-60 s wait after a flyover, trigger "fire" on Pivot's Animator; nothing on leaving), its picture (Pivot/GFX) off at rest, then the flyover fired here, pictured while it crosses (`christmas-santa-NN.png`, the camera following its bounds) and put back (trigger cleared, animator rebound, transforms and sprites as they were, the bells stopped; also by the camera's hold). A townsperson with head 124 or 660 in the Santa hat (127, 662: the lookup and the head's sprite), searched where the camera looks: the keeper's spot, then every view of each outdoor area, a second at each; skipped only when none was found (the heads seen per area said). The look itself **hand** (the pictures) |
+| The store pages' Christmas pictures (not a check of the mod: picture makers) | T Page pictures (2026-12-19, `EdPagePictures`): the village square at dusk (one view on the Village group's `common_xmas_tree*` nearest its middle; dusk picked by a sweep 16:48-20:10, the time whose mean luminance is nearest 0.21, the sweep kept in `dusk-sweep\`), the tavern's front at dusk from one spot twice (the tavern door's GD point outside the tavern, `tp_point_tp_RT_tavern_enter`/`_exit`; framed on it and both events' items within 5 units; with Halloween's decorations forced, then Christmas only), the tavern inside (InteriorTavern, the indoor lighting), a worker zombie with head 1050 or 1051 in its Santa hat at noon (searched at the keeper's spot and the PlayerZone group's views; skipped with the heads seen when none), the options window's Christmas tab and its General tab with the game's events switch off (the notice line; the game's settings file held, no save asked). Written to `BepInEx\GK2-page-pictures\<time>\` with `pictures.tsv`; checked: each picture written and not blank, and the time of day and lighting put back (`EdTime`: the shown time, the save's time, the clock's pause and the lighting preset as found; also the suite's hold); the settings, camera, HUD, the game's switch and the window as the other picture tests. `tools/page-pictures.py` makes the media files (`media/README.md`). The look **hand** |
 
 ### `GhostHome.cs`
 
@@ -360,3 +361,14 @@ and button; the window library at `ab8ace7`): **326 passed, 0 failed, 0 warnings
 townsperson: none loaded). The mod's two warning lines in that session's log come from "after a load, decorations
 that don't match are put right", provoked by design. Not run again on the 1.1.1 build (the version alone changed).
 Still by hand: item 9 of the list above (the button in the main menu), in the release rehearsal.
+
+**2026-12-19, the group "Page pictures" (five scenarios) written and built, not yet run.** The store pages' Christmas
+pictures (`EdPagePictures`, above) and `tools/page-pictures.py`, tried on a made-up run folder cut from the pictures of
+20261219-162217. To read at the first run: the dusk sweep's luminance per time and the time taken, the tavern door's
+two points (which is outside), the items framed at the tavern's front, the trees of the Village group, the heads seen
+at the keeper's grounds, and the time put back (its check). What it can't put back: the game's clock stands still
+from a scenario's first shot to its end (those seconds are not added to the day, as under the game's own pause), and the town's
+ambient sounds cross-fade to the shown time and back. While a time is shown, what reads the engine's time sees it (the
+scripts' Get Time Of Day and Is Time In Between, fishing's day and night fish, a weather change's god rays); nothing of
+that is saved. Had the clock run under a shown time (the game unpauses it only to sleep, rest or load), the save's
+time is set back and the put-back check fails.

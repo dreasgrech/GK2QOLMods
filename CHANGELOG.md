@@ -231,6 +231,24 @@ Nothing changes for players.
 
 ## Event Decorations
 
+### Unreleased
+
+Development (2026-12-19): the store pages' Christmas pictures made by the in-game suite and one script. A new group
+"Page pictures" (`EdPagePictures.cs`, five scenarios, each hiding the bench): the village square at dusk round the
+Village group's middle Christmas tree (the dusk picked by a luminance sweep, kept in `dusk-sweep\`), the Golden
+Horse's front at dusk from one spot twice (Christmas only, and with Halloween's decorations forced; found by the
+tavern door's GD points), the tavern inside in the indoor lighting, a worker zombie in a Santa hat when one is loaded at
+the keeper's grounds, and the options window (the Christmas tab; the General tab with the game's events switch off and
+its notice line). Written at the screen's own resolution to `BepInEx\GK2-page-pictures\<time>\` with a `pictures.tsv`
+(time, lighting, camera, the subject's box, luminance). The time of day and the lighting preset are shown for a shot
+and put back (`EdTime`: `EnvironmentEngine.SetTimeOfDayFake` and the engine's own preset swapped, then
+`ResumeTimeOfDayFromData`; a suite hold too); the settings, the camera, the HUD, the game's events switch and the
+window as the other picture tests put them back; the game's settings file held. `tools/page-pictures.py <folder>` cuts
+the media files with fixed boxes round each subject (`media/README.md`, "Christmas (1.1.1)"): the 560-wide pictures,
+a 1300x372 Nexus header, a square Workshop thumbnail and the gallery JPGs, under new names; it never replaces an
+existing file without `--overwrite`. `EdPictureTests`' picture helpers are internal now for it, and its window cut is
+one method (`WindowOnScreen`).
+
 ### 1.1.1 (2026-12-19)
 
 1.1.0 was prepared (committed and tagged) but never released: 1.1.1 carries all of it (the section below) and the

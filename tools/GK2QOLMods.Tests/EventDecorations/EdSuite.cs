@@ -23,7 +23,7 @@ namespace GK2QOLMods.Tests
 
         private const string Mod = "The mod", Found = "As the player has it", Dates = "The player's own dates", Told = "What the game is told",
             World = "The decorations in the world", Ghost = "The ghost", Window = "The options window", Languages = "Languages",
-            Pictures = "Pictures (BepInEx\\GK2-ed-pictures)", Others = "Other mods and later games";
+            Pictures = "Pictures (BepInEx\\GK2-ed-pictures)", PagePictures = "Page pictures (BepInEx\\GK2-page-pictures)", Others = "Other mods and later games";
 
         // Nothing of the mod's own types is touched here: the suite is added whether the mod is installed or not, and
         // a method that names the mod's types is only compiled when it first runs.
@@ -45,6 +45,8 @@ namespace GK2QOLMods.Tests
             s.AddHold("the options window, closed again", EdHolds.Nothing, EdHolds.CloseWindow);
             // the world camera moved for the pictures, its brain off, the HUD hidden: given back first
             s.AddHold("the game's camera", EdCamera.Hold, EdCamera.Give);
+            // the time of day and the lighting shown for the page pictures (EdPagePictures), put back; their folder a run's own
+            s.AddHold("the game's time of day and lighting, shown for the page pictures", EdPagePictures.NewRun, EdTime.GiveBack);
             s.BeforeRun = run => EdHolds.Before();
             s.AfterEach = test => EdHolds.Between();
 
@@ -111,6 +113,14 @@ namespace GK2QOLMods.Tests
             s.Add(Pictures, "Santa's shadow: its trigger as the game set it, and its flyover fired, pictured while it crosses and put back", EdPictureTests.Santa).HidesBench = true;
             s.Add(Pictures, "a townsperson whose head Christmas swaps (124, 660) wears the Santa hat, pictured", EdPictureTests.Hats).HidesBench = true;
             s.Add(Pictures, "the options window's Christmas tab in English, German and Japanese, pictured at the top and at the end", EdPictureTests.Window).HidesBench = true;
+
+            // The store pages' pictures (tools/page-pictures.py makes the media files from their folder): picture makers, not
+            // checks of the mod; each checks only that its pictures were written and that what it changed is put back
+            s.Add(PagePictures, "the store page's village square at dusk, Christmas only: the time chosen by a luminance sweep, one view on the Village group's middle Christmas tree", EdPagePictures.Village).HidesBench = true;
+            s.Add(PagePictures, "the store page's tavern front at dusk, one view twice: Christmas only, and Christmas with Halloween's decorations", EdPagePictures.Tavern).HidesBench = true;
+            s.Add(PagePictures, "the store page's tavern inside with Christmas, in the game's indoor lighting", EdPagePictures.TavernInside).HidesBench = true;
+            s.Add(PagePictures, "the store page's zombie in a Santa hat (head 1050 or 1051), when one is loaded at the keeper's grounds", EdPagePictures.Zombie).HidesBench = true;
+            s.Add(PagePictures, "the store page's options window: the Christmas tab, and the General tab with the game's events switch off (its notice line)", EdPagePictures.Window).HidesBench = true;
 
             s.Add(Others, "with GK2 Mod Framework: its Settings button opens the mod's own window", EdOtherTests.ModsMenu);
             s.Add(Others, "an event a later game adds is left to the game: named, not switched (a made-up one)", EdOtherTests.LaterEvent);

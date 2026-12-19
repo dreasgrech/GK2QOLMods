@@ -3,7 +3,7 @@
 
 [size=3]The game puts up its Halloween from 24 October to 7 November, by your PC's date: decorations in the village and beyond, a ghost walking at night, a Halloween head for zombies. Its Christmas, from 17 December to 10 January, brings Christmas trees and lights, Santa hats and a snowy day each week. This mod hands you the switch for each, and lets you pick which decorations show and where.[/size]
 
-[img]https://raw.githubusercontent.com/dreasgrech/GK2QOLMods/main/media/event-decorations/halloween.png[/img][/center]
+[img]https://raw.githubusercontent.com/dreasgrech/GK2QOLMods/main/media/event-decorations/christmas-halloween.png[/img][/center]
 [line]
 [size=3][b]Out of season nothing changes until you choose.[/b] The mod starts on [b]By date[/b], the game's own dates. For Halloween today, open the options and set [b]Halloween[/b] to [b]Always[/b] (the same for Christmas on its own tab).[/size]
 
@@ -41,8 +41,14 @@
 [size=4][b]Christmas[/b][/size]
 [size=3]Christmas is three things too, and each can stay out on its own: the decorations, the Santa hats (two zombie heads and two of the townsfolk), and the snow on the day of Wrath each week. Its decorations are on or off for each of 11 areas (the village, the port, the crossroads, your grounds, the warehouse, and inside your house, the tavern, the restaurant, the barracks, the warehouse and the astrologer's tower) and by kind: Christmas trees, wreaths, bells, candles, garlands, other decorations and Santa's shadow. The candle glow can go out, and the Christmas trees can be made walk-through.[/size]
 
+[center][img]https://raw.githubusercontent.com/dreasgrech/GK2QOLMods/main/media/event-decorations/christmas.png[/img]
+
+[img]https://raw.githubusercontent.com/dreasgrech/GK2QOLMods/main/media/event-decorations/christmas-tavern-inside.png[/img][/center]
+
 [size=4][b]The game's own switch[/b][/size]
 [size=3]The game has its own events switch, [b]Event Decorations[/b] in its Settings window while an event is on. While it is off, no event shows, whatever the mod is set to. The options then say so at the top of every tab, with a button that turns it back on, any day, in a game or in the main menu.[/size]
+
+[center][img]https://raw.githubusercontent.com/dreasgrech/GK2QOLMods/main/media/event-decorations/options-notice.png[/img][/center]
 
 [size=4][b]What shows today[/b][/size]
 [size=3]The options' first tab has an [b]On today[/b] line: what of each event shows right now, with your settings as they are.[/size]
@@ -65,7 +71,7 @@
 
 [size=3]The [b]General[/b] tab has the mod's switch, its status and the On today line. The [b]Halloween[/b] and [b]Christmas[/b] tabs have everything else: when, your own dates, the parts, the areas and the kinds. Every row has a description, and [b]Defaults[/b] sets a tab back.[/size]
 
-[center][img]https://raw.githubusercontent.com/dreasgrech/GK2QOLMods/main/media/event-decorations/options-halloween.png[/img][/center]
+[center][img]https://raw.githubusercontent.com/dreasgrech/GK2QOLMods/main/media/event-decorations/options-christmas.png[/img][/center]
 
 [size=3]If you have [url=https://www.nexusmods.com/graveyardkeeper2/mods/42]GK2 Mod Framework[/url] installed, the mod's [b]Settings[/b] button in its Mods menu opens these options too. The framework is optional; the same file works without it.[/size]
 

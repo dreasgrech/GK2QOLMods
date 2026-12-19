@@ -719,7 +719,7 @@ namespace GK2QOLMods.Tests
         }
 
         // Over the window's own refresh (twice a second, by the unscaled clock: the game is paused under the window).
-        private static IEnumerator RefreshTick()
+        internal static IEnumerator RefreshTick()
         {
             float until = Time.unscaledTime + 0.75f;
             while (Time.unscaledTime < until) yield return null;
@@ -727,7 +727,7 @@ namespace GK2QOLMods.Tests
         }
 
         // The line's row among the shown tab's rows, or null.
-        private static UI.SettingsPage.Row LineRow()
+        internal static UI.SettingsPage.Row LineRow()
         {
             foreach (UI.SettingsPage.Row r in UI.OptionsWindow.TestRows())
             {

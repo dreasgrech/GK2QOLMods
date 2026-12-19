@@ -68,7 +68,7 @@ namespace GK2QOLMods.Tests
             return folder;
         }
 
-        private struct Look
+        internal struct Look
         {
             internal int Colours;
             internal float Min, Mean, Max;
@@ -76,7 +76,7 @@ namespace GK2QOLMods.Tests
         }
 
         // How many different colours (counted up to 4096) and the luminance's spread, over at most a million pixels.
-        private static Look LookAt(Color32[] px)
+        internal static Look LookAt(Color32[] px)
         {
             var seen = new HashSet<int>();
             int step = Math.Max(1, px.Length / 1000000), n = 0;
@@ -138,7 +138,7 @@ namespace GK2QOLMods.Tests
         // ------------------------------------------------------------------ reading what was drawn
 
         // What a frame drew, read at its end: the world's own texture when it renders into one, else the screen.
-        private sealed class Grab
+        internal sealed class Grab
         {
             internal Color32[] Px;
             internal int W, H;
@@ -146,7 +146,7 @@ namespace GK2QOLMods.Tests
             internal bool Moved; // the camera wasn't where it was put when the frame was drawn
         }
 
-        private static void ReadWorld(Grab g)
+        internal static void ReadWorld(Grab g)
         {
             MainCamera mc = CameraSystem.Instance != null ? CameraSystem.Instance.MainCamera : null;
             RenderTexture rt = mc != null ? mc.RenderTexture : null;
@@ -156,7 +156,7 @@ namespace GK2QOLMods.Tests
 
         // Called at the end of a frame (WaitForEndOfFrame): rt, or the screen when null; a rectangle of it, from the
         // bottom left. Alpha made whole (the world's texture leaves it as the shaders wrote it).
-        private static void Read(Grab g, RenderTexture rt, int x, int y, int w, int h)
+        internal static void Read(Grab g, RenderTexture rt, int x, int y, int w, int h)
         {
             RenderTexture was = RenderTexture.active;
             Texture2D tex = null;
@@ -182,7 +182,7 @@ namespace GK2QOLMods.Tests
         }
 
         // The world camera put at a spot, the chunks told, then wait seconds (real time) for parts that load.
-        private static IEnumerator Visit(Camera cam, Vector3 at, float wait)
+        internal static IEnumerator Visit(Camera cam, Vector3 at, float wait)
         {
             cam.transform.position = at;
             ChunkManager chunks = LazySingleton<ChunkManager>.Instance;
@@ -197,7 +197,7 @@ namespace GK2QOLMods.Tests
         }
 
         // The world drawn at a spot (Visit, three frames and 0.3 s), then read at the end of a frame.
-        private static IEnumerator ShootAt(Camera cam, Vector3 at, Grab into)
+        internal static IEnumerator ShootAt(Camera cam, Vector3 at, Grab into)
         {
             yield return Visit(cam, at, 0.3f);
             yield return new WaitForEndOfFrame();
@@ -212,7 +212,7 @@ namespace GK2QOLMods.Tests
         // apart from the next, and slid along its forward direction so the box's middle is as deep in the view as the
         // game's ground point was (an area far off along the ground would otherwise fall out of the near and far planes;
         // a slide along forward leaves an orthographic picture as it is).
-        private sealed class Plan
+        internal sealed class Plan
         {
             internal Vector3 P0, Right, Up, Slide;
             internal float Pw;          // world units a pixel
@@ -291,7 +291,7 @@ namespace GK2QOLMods.Tests
             }
         }
 
-        private static Plan PlanFor(Camera cam, Bounds b, Vector3 p0, Vector3 ground)
+        internal static Plan PlanFor(Camera cam, Bounds b, Vector3 p0, Vector3 ground)
         {
             MainCamera mc = CameraSystem.Instance.MainCamera;
             RenderTexture rt = mc != null ? mc.RenderTexture : null;
@@ -327,7 +327,7 @@ namespace GK2QOLMods.Tests
         }
 
         // The union of the shown renderers under a part, and how many there are.
-        private static int Drawn(Transform part, out Bounds b, List<Renderer> into)
+        internal static int Drawn(Transform part, out Bounds b, List<Renderer> into)
         {
             b = default;
             into.Clear();
@@ -465,7 +465,7 @@ namespace GK2QOLMods.Tests
 
         // What the camera and the world look like now: the probe line of each picture scenario, with what keeps a
         // picture moving when time is held (EdCamera.Freeze): the camera's own effects.
-        private static string Probe(Camera cam)
+        internal static string Probe(Camera cam)
         {
             MainCamera mc = CameraSystem.Instance.MainCamera;
             RenderTexture rt = mc != null ? mc.RenderTexture : null;
@@ -498,7 +498,7 @@ namespace GK2QOLMods.Tests
         }
 
         // Christmas with its decorations and hats, without the snow: what every picture shows.
-        private static void ChristmasOn()
+        internal static void ChristmasOn()
         {
             ED.Events.Christmas.Mode.Value = ED.EventMode.On;
             ED.Christmas.Decorations.Value = ED.PieceMode.Event;
@@ -1066,20 +1066,11 @@ namespace GK2QOLMods.Tests
                             yield return Test.Frames(2);
                         }
                         yield return new WaitForEndOfFrame();
-                        var window = (RectTransform)UI.OptionsWindow.TestRoot;
-                        Canvas canvas = window.GetComponentInParent<Canvas>();
-                        Canvas top = canvas != null ? canvas.rootCanvas : null;
-                        Camera uiCam = top == null || top.renderMode == RenderMode.ScreenSpaceOverlay ? null : top.worldCamera;
-                        var corners = new Vector3[4];
-                        window.GetWorldCorners(corners);
-                        Vector2 a = RectTransformUtility.WorldToScreenPoint(uiCam, corners[0]), c = RectTransformUtility.WorldToScreenPoint(uiCam, corners[2]);
-                        int x0 = Mathf.RoundToInt(Mathf.Min(a.x, c.x)), y0 = Mathf.RoundToInt(Mathf.Min(a.y, c.y));
-                        int x1 = Mathf.RoundToInt(Mathf.Max(a.x, c.x)), y1 = Mathf.RoundToInt(Mathf.Max(a.y, c.y));
+                        Canvas top = WindowOnScreen(out int x0, out int y0, out int x1, out int y1, out int wantW, out int wantH);
                         bool onScreen = x0 >= 0 && y0 >= 0 && x1 <= Screen.width && y1 <= Screen.height;
                         int cx0 = Mathf.Clamp(x0, 0, Screen.width - 1), cy0 = Mathf.Clamp(y0, 0, Screen.height - 1);
                         int w = Mathf.Clamp(x1, cx0 + 1, Screen.width) - cx0, h = Mathf.Clamp(y1, cy0 + 1, Screen.height) - cy0;
-                        float scale = window.lossyScale.x; // on an overlay canvas a unit of the world is a pixel of the screen
-                        int wantW = Mathf.RoundToInt(window.rect.width * scale), wantH = Mathf.RoundToInt(window.rect.height * scale);
+                        var window = (RectTransform)UI.OptionsWindow.TestRoot;
                         var g = new Grab();
                         Read(g, null, cx0, cy0, w, h);
                         string name = $"window-christmas-{id}{(shot == 1 ? "-end" : "")}.png";
@@ -1113,6 +1104,28 @@ namespace GK2QOLMods.Tests
             }
             Test.Check(wrong.Count == 0 && pictures == 6, $"{pictures} of 6 pictures of the Christmas tab (English, German, Japanese; at the top and scrolled to the end), each the window's own size cut from the screen and not blank{EdWorld.Some(wrong)}");
             if (folder != null) Test.Info("the pictures: " + folder);
+        }
+
+        // Where the open options window is on the screen, in pixels from the bottom left (x1, y1 past its last pixel), and
+        // its own size (wantW, wantH: its rect at its scale; on an overlay canvas a unit of the world is a pixel of the
+        // screen). Returns the window's root canvas (null: none).
+        internal static Canvas WindowOnScreen(out int x0, out int y0, out int x1, out int y1, out int wantW, out int wantH)
+        {
+            var window = (RectTransform)UI.OptionsWindow.TestRoot;
+            Canvas canvas = window.GetComponentInParent<Canvas>();
+            Canvas top = canvas != null ? canvas.rootCanvas : null;
+            Camera uiCam = top == null || top.renderMode == RenderMode.ScreenSpaceOverlay ? null : top.worldCamera;
+            var corners = new Vector3[4];
+            window.GetWorldCorners(corners);
+            Vector2 a = RectTransformUtility.WorldToScreenPoint(uiCam, corners[0]), c = RectTransformUtility.WorldToScreenPoint(uiCam, corners[2]);
+            x0 = Mathf.RoundToInt(Mathf.Min(a.x, c.x));
+            y0 = Mathf.RoundToInt(Mathf.Min(a.y, c.y));
+            x1 = Mathf.RoundToInt(Mathf.Max(a.x, c.x));
+            y1 = Mathf.RoundToInt(Mathf.Max(a.y, c.y));
+            float scale = window.lossyScale.x;
+            wantW = Mathf.RoundToInt(window.rect.width * scale);
+            wantH = Mathf.RoundToInt(window.rect.height * scale);
+            return top;
         }
     }
 

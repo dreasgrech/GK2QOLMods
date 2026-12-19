@@ -29,7 +29,7 @@ mod, so the Workshop texts never mention it (the user, 2026-11-13).
 | `GK2TechTreeSearch/gallery/unlock-empty-bottle.jpg` | as `unlock-empty-bottle.png`, full size | the same box, 1292x838 |
 | `GK2TechTreeSearch/gallery/settings-row.jpg` | as `settings-row.png`, full size (1.1.0) | the same box, 804x802 |
 | `GK2TechTreeSearch/gallery/options-window.jpg` | as `options-window.png`, full size (1.1.0) | the same box, 1828x1226 |
-| `GK2EventDecorations/Thumbnail.jpg` | the tavern's front on Halloween: the ghost figure, pumpkins and a garland at its door, the keeper on the road (2026-11-19) | the screenshot of 2026-11-19 18:46:36, box 680,400-1400,1120 (720x720), scaled to 1024x1024 |
+| `GK2EventDecorations/Thumbnail.jpg` | the tavern's front at dusk with Christmas and Halloween: the ghost, pumpkins and the wreath at its door, the Christmas tree beside it (2026-12-19, the user's pick; before it the Halloween tavern of 2026-11-19, in git) | `tools/page-pictures.py` from the page-pictures run 20261219-201714, `tavern-christmas-halloween.png` box 830,270-1730,1170 (900x900), scaled to 1024x1024 |
 | `GK2EventDecorations/gallery/halloween.jpg` | as `halloween.png`, full size | the same box, 1536x691 |
 | `GK2EventDecorations/gallery/street-plain.jpg` | as `street-plain.png`, full size | the same box, 1024x409 |
 | `GK2EventDecorations/gallery/street-halloween.jpg` | as `street-halloween.png`, full size | the same box, 1024x409 |
@@ -37,6 +37,12 @@ mod, so the Workshop texts never mention it (the user, 2026-11-13).
 | `GK2EventDecorations/gallery/ghost.jpg` | as `ghost.png`, full size | the same box, 712x602 |
 | `GK2EventDecorations/gallery/settings-row.jpg` | as `settings-row.png`, full size | the same box, 804x802 |
 | `GK2EventDecorations/gallery/options-halloween.jpg` | as `options-halloween.png`, full size | the same box, 1828x1226 |
+| `GK2EventDecorations/gallery/christmas.jpg` | as `christmas.png`, full size | `christmas-village.png`, 1536x864 round the tree (512,288-2048,1152), at its own pixels |
+| `GK2EventDecorations/gallery/christmas-halloween.jpg` | as `christmas-halloween.png`, full size | `tavern-christmas-halloween.png`, 1280x640 round the tavern's front (640,400-1920,1040), at its own pixels |
+| `GK2EventDecorations/gallery/tavern-inside.jpg` | as `christmas-tavern-inside.png`, full size | `tavern-inside.png`, 1536x864 round the group (512,288-2048,1152), at its own pixels |
+| `GK2EventDecorations/gallery/santa-hat.jpg` | as `christmas-santa-hat.png`, full size | `santa-hat-zombie.png`, 800x450 round the zombie (880,495-1680,945), at its own pixels |
+| `GK2EventDecorations/gallery/options-christmas.jpg` | as `options-christmas.png`, full size | `options-christmas.png`, the window with 14 and 13 px round it (as `options-halloween`), at its own pixels |
+| `GK2EventDecorations/gallery/options-notice.jpg` | as `options-notice.png`, full size | `options-notice.png`, the same margin, at its own pixels |
 
 ## `tech-tree-search/`
 
@@ -69,4 +75,28 @@ set to Always (18:46:36), and the same at night (18:46:58).
 | `ghost.png` | the ghost on its night walk in the village, above the gate with its lit pumpkin (the second rehearsal start, 19:00:51; the camera zoomed in with another mod, the keeper beside it cut away) | box 1490,320-2202,922, 560x473 |
 | `settings-row.png` | the game's Settings window in the main menu with the mod's row under the game's own, "Open" in its box | 18:40:11, box 878,320-1682,1122 (the window with a margin), 560x559 |
 | `options-halloween.png` | the mod's options window on its Halloween tab: Halloween on Always, the own dates greyed, the three parts With Halloween, the first areas | 18:46:31, box 366,108-2194,1334 (the window with a margin), 560x376 |
-| `nexus-header.png` | the Nexus page header (1300x372): the tavern's door and the gate on Halloween, the keeper between | 18:46:36, box 660,560-1960,932, at its own scale |
+| `nexus-header.png` | the Nexus page header (1300x372): the tavern's front at dusk with Christmas and Halloween (2026-12-19, the user's pick; before it the Halloween one of 2026-11-19, in git) | `tools/page-pictures.py`, `tavern-christmas-halloween.png`, at its own scale |
+
+### Christmas (1.1.1)
+
+Made by the in-game suite's group "Page pictures" (`tools/GK2QOLMods.Tests/EventDecorations/EdPagePictures.cs`; GK2
+Mod Test Bench, F4, search `page pictures`, Run on the group): the world camera centred on each subject, the keeper not
+moved, the time of day and the lighting shown for the shot and put back, written at the screen's own resolution to
+`BepInEx\GK2-page-pictures\<yyyyMMdd-HHmmss>\` with a `pictures.tsv` (time, lighting, camera, the subject's box,
+luminance). `python -P tools/page-pictures.py <that folder>` cuts the files below: each box is a fixed size centred on
+the picture's subject box (the sizes are for a 1440-high picture and scale with it; the boxes given are those of a
+2560x1440 picture with the subject at its middle, the script prints the run's own). It never replaces a file that
+exists (`--overwrite` to); `--shift <name>=<dx>,<dy>` moves one output's box by eye for a re-cut), and the two that would take an existing file's place on a page (`nexus-header-christmas.png`
+for `nexus-header.png`, `Thumbnail-christmas.jpg` for `Thumbnail.jpg`) are only used with the user's yes. Dusk is
+picked by the run: a sweep from 16:48 to 20:10 (kept in `dusk-sweep\`), the time whose mean luminance is nearest 0.21
+(between this page's day pictures, 0.29-0.32, and `night.png`, 0.146).
+
+| File | Shows | Source |
+|---|---|---|
+| `christmas.png` | the village square at dusk, Christmas only: the Village group's middle Christmas tree, the houses round it | `christmas-village.png`, box 512,288-2048,1152 (1536x864 round the tree), 560x315 |
+| `christmas-tavern.png` | the Golden Horse's front at dusk, Christmas only | `tavern-christmas.png`, box 640,400-1920,1040 (1280x640 round the tavern's front: its door point and the decorations within 5 units of it), 560x280 |
+| `christmas-halloween.png` | the same cut with Halloween's decorations forced too (Halloween on Always, its decorations With Halloween) | `tavern-christmas-halloween.png`, the same box, 560x280 |
+| `christmas-tavern-inside.png` | inside the tavern with Christmas, in the game's indoor lighting at the run's dusk | `tavern-inside.png`, box 512,288-2048,1152 (1536x864 round the InteriorTavern group), 560x315 |
+| `christmas-santa-hat.png` | a worker zombie (head 1050 or 1051) in its Santa hat, at noon (only when the run found one) | `santa-hat-zombie.png`, box 880,495-1680,945 (800x450 round the zombie), 560x315 |
+| `options-christmas.png` | the options window on its Christmas tab (English, Christmas on Always) | `options-christmas.png`, the window with 14 and 13 px round it (366,107-2194,1333 for a 1800x1200 window), 560x376 |
+| `options-notice.png` | the General tab with the game's own events setting off: the notice line and "Turn it back on" | `options-notice.png`, the same margin, 560x376 |
