@@ -284,3 +284,12 @@ button: back on, the game's row reading On, in a game and from the main menu (tw
 2, over the 1.0.1 cfg with the framework: Halloween kept On with 01-11 to 30-11, both events up at load (140 and 112
 items), the game's row off took Halloween down too, the button brought both back, no warning or error. Both restored,
 the saves identical.
+
+Pictures, 2026-12-19 evening (no change to the mod): the page pictures made by the automated run ("Page pictures" in
+the ED suite, then `tools/page-pictures.py`); the user's picks: the Workshop preview and the Nexus header from the
+tavern with Christmas and Halloween. Nexus: the page text pasted again, the header uploaded. Workshop: re-staged
+(`_description.bbcode`, `Thumbnail.jpg`, a pictures-only `_changenote.txt`; the mod's files byte-identical) and
+uploaded; checked through Steam's API: the description 6,994 bytes with the new pictures, the preview byte for byte
+`media/workshop/GK2EventDecorations/Thumbnail.jpg`, the file 679,867 bytes as before. Gallery by hand in the order
+christmas-halloween, christmas, tavern-inside, halloween, street-plain, street-halloween, night, ghost, settings-row,
+options-christmas, options-notice (options-halloween removed: it showed only two tabs).
