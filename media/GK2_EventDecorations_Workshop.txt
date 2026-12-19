@@ -43,7 +43,7 @@ Pumpkins, garlands, scarecrows, pies, plants, other props, bats and glowing eyes
 Christmas is three things too, and each can stay out on its own: the decorations, the Santa hats (two zombie heads and two of the townsfolk), and the snow on the day of Wrath each week. Its decorations are on or off for each of 11 areas (the village, the port, the crossroads, your grounds, the warehouse, and inside your house, the tavern, the restaurant, the barracks, the warehouse and the astrologer's tower) and by kind: Christmas trees, wreaths, bells, candles, garlands, other decorations and Santa's shadow. The candle glow can go out, and the Christmas trees can be made walk-through.
 
 [h3]The game's own switch[/h3]
-The game has its own events switch in its Settings window while an event is on. An event left on [b]By date[/b] with the game's dates follows it. [b]Always[/b], [b]Never[/b] and your own dates win over it.
+The game has its own events switch, [b]Event Decorations[/b] in its Settings window while an event is on. While it is off, no event shows, whatever the mod is set to. The options then say so at the top of every tab, with a button that turns it back on, any day, in a game or in the main menu.
 
 [h3]What shows today[/h3]
 The options' first tab has an [b]On today[/b] line: what of each event shows right now, with your settings as they are.

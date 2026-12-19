@@ -57,14 +57,76 @@ namespace GK2QOLMods.Tests
         private static DateTime fileWrittenAt;
         private static bool gameEventsWas = true;
 
-        // The game's own events switch (GameSettings.temporaryEventsEnabled, game 1.014): its Settings row while an event is on.
-        // Not saved here: the value only, as the game holds it in memory (its settings file is written when the player
-        // changes a setting, never by this run).
+        // The game's own events switch (GameSettings.temporaryEventsEnabled, game 1.014): its Settings row "Event Decorations"
+        // while an event is on. Off, no event shows, whatever the mod's settings say (2026-12-19). Not saved here: the value
+        // only, as the game holds it in memory (its settings file is written when the player changes a setting, never by
+        // this run: the options window's button, which saves as the game's row does, is pressed only while the file is
+        // held, HoldGameSettingsFile).
         internal static bool GameEventsOn
         {
             get => GameSettings.Instance == null || GameSettings.Instance.temporaryEventsEnabled;
             set { if (GameSettings.Instance != null) GameSettings.Instance.temporaryEventsEnabled = value; }
         }
+
+        // The switch turned as the game's row turns it: its value, then the game's own notice (what
+        // GameSettings.ApplyTemporaryEventsSettings does but the settings file's save, which a test never writes): in a game
+        // its refresher takes the decorations down or puts them up, and the heads and the snow follow.
+        internal static void SwitchGame(bool on)
+        {
+            if (GameEventsOn == on) return;
+            GameEventsOn = on;
+            TemporaryEventDates.NotifyEventStateChanged();
+        }
+
+        // ------------------------------------------------------------------ the game's settings file
+
+        // The game's settings file (SaveSystem.SaveGameSettings: the whole GameSettings object as JSON into its player
+        // prefs) is never written by a test. A test that presses the options window's button, which saves it as the game's
+        // own row does, holds it first: the save is counted and skipped, so neither the run's own in-memory state (the
+        // switch the run holds on, a language switched for a font) nor a run that dies halfway can reach the player's file.
+        // Skipping the save is cleaner than saving the player's value back through the same call: that would write the
+        // whole object as the run has it at that moment, and only if the run lives to its end. The prefix is on the game's
+        // method for the whole run (a hold of the suite, taken off at its end however it ends); it skips only while a
+        // test holds the file, and the hold is let go between tests (EdHolds.Between).
+        private static Harmony fileHarmony;
+        private static bool fileHeld;
+        internal static int SavesHeld;
+
+        private static bool SaveGameSettingsPrefix()
+        {
+            if (!fileHeld) return true;
+            SavesHeld++;
+            return false;
+        }
+
+        internal static void BeginGameSettingsFile()
+        {
+            fileHeld = false;
+            SavesHeld = 0;
+            MethodInfo save = AccessTools.Method(typeof(SaveSystem), nameof(SaveSystem.SaveGameSettings));
+            if (save == null) return; // HoldGameSettingsFile says so, and the test that needs it doesn't press
+            fileHarmony = new Harmony(Plugin.Guid + ".gamesettingsfile");
+            fileHarmony.Patch(save, prefix: new HarmonyMethod(typeof(EdRun), nameof(SaveGameSettingsPrefix)));
+        }
+
+        internal static void EndGameSettingsFile()
+        {
+            fileHeld = false;
+            Harmony h = fileHarmony;
+            fileHarmony = null;
+            h?.UnpatchSelf();
+        }
+
+        // True: the game's settings file is held (a save of it is counted in SavesHeld and skipped) until LetGameSettingsFileGo.
+        internal static bool HoldGameSettingsFile()
+        {
+            if (fileHarmony == null) return false;
+            fileHeld = true;
+            SavesHeld = 0;
+            return true;
+        }
+
+        internal static void LetGameSettingsFileGo() => fileHeld = false;
 
         internal static void HoldSettings()
         {
@@ -74,11 +136,14 @@ namespace GK2QOLMods.Tests
             saveOnSetWas = cfg.SaveOnConfigSet;
             cfg.SaveOnConfigSet = false;
             fileWrittenAt = File.Exists(cfg.ConfigFilePath) ? File.GetLastWriteTimeUtc(cfg.ConfigFilePath) : DateTime.MinValue;
-            // the game's own events switch (game 1.014): kept, on during the run (every rule here assumes the game's events are
-            // on unless a test switches them), and put back at the end
+            // the game's own events switch (game 1.014): kept, and put back at the end. Not turned here: the first tests look
+            // at the game as the player has it (the switch too); every test that changes settings starts from Arrange, which
+            // turns it on as the game's row does (the game told)
             gameEventsWas = GameEventsOn;
-            GameEventsOn = true;
         }
+
+        // The game's own events switch as the run found it (the closing check puts it back and compares).
+        internal static bool GameEventsFound => gameEventsWas;
 
         // The hold's end, also when the run is ended from outside: the mod listening again, every value back, the
         // world made to match once more (a run that changed no value back still may have forced the season).
@@ -88,6 +153,9 @@ namespace GK2QOLMods.Tests
             try
             {
                 Attach();
+                // the game's switch first: the world is made to match below with the player's own switch (off, no event
+                // shows), and the game is told then (Decorations.OnSettingChanged ends in the game's notice)
+                GameEventsOn = gameEventsWas;
                 PutBack();
                 ED.Decorations.OnSettingChanged(null, EventArgs.Empty);
             }
@@ -287,7 +355,8 @@ namespace GK2QOLMods.Tests
             foreach (ED.Kind k in ED.Christmas.Kinds) k.Entry.Value = true;
             ED.Christmas.Glow.Value = true;
             ED.Christmas.BlockWay.Value = true;
-            GameEventsOn = true;
+            // the game's own events switch on, as the game's row turns it (the game told: with everything on Never nothing goes up)
+            SwitchGame(true);
             Season(null);
         }
 

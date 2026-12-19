@@ -14,7 +14,7 @@ namespace GK2EventDecorations
     public class Plugin : BaseUnityPlugin
     {
         public const string Guid = "dreas.gk2.eventdecorations";
-        public const string Version = "1.1.0";
+        public const string Version = "1.1.1";
 
         // No pinned game build: at start GameDependencies compares every game member this DLL uses (the gk2deps.txt
         // manifest tools/DepManifest embedded after the build) with the installed game; docs/dependency-check.md.
@@ -48,12 +48,17 @@ namespace GK2EventDecorations
         private static object[] statusValues = new object[0];
 
         // The status as the options window's row shows it, in the game's language: off by the player's switch is said
-        // as such, naming the switch as its own row does.
+        // as such, naming the switch as its own row does; running while the game's own events setting is off (no event
+        // shows then, Events), said too.
         internal static string StatusShown()
         {
             if (Status == "Active" && Enabled != null && !Enabled.Value)
             {
                 return EdWords.StatusOff.Format(Texts.Of(Texts.Api, "Enabled.label", "Mod enabled"));
+            }
+            if (Status == "Active" && !Events.GameSwitchOn())
+            {
+                return EdWords.StatusActiveGameSwitchOff.Text;
             }
             return statusWord.Format(statusValues);
         }

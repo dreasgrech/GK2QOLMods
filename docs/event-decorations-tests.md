@@ -44,6 +44,14 @@ What a run holds and gives back, also when it is ended from outside (the suite's
 - **The player's settings**: every entry's value kept and put back; the cfg file is not written during the run.
 - **The game's own dates**: a prefix of the tests' own on `TemporaryEventDates.IsMonthDayInInclusiveRange`, so both
   "the game says Halloween" and "it says not" are tested on any date. The first tests say whether it took.
+- **The game's own events switch** (`GameSettings.temporaryEventsEnabled`, its Settings row "Event Decorations"): kept,
+  on during the run, turned by a test as the game's row turns it (the value, then `NotifyEventStateChanged`; never
+  saved), and put back first when the settings are given back, so the world is matched with the player's own switch.
+- **The game's settings file** (2026-12-19): a prefix on `SaveSystem.SaveGameSettings` for the run, which skips and counts
+  a save only while a test holds the file (the options window's button saves it as the game's row does; let go
+  between tests). Skipping is cleaner than saving the player's value back through the same call: that would write the
+  whole settings object as the run has it (the switch the run holds on, a language switched for a font), and only if
+  the run lives to its end.
 - **The mod's log**: a warning during the run is either one a test provoked on purpose (a date that isn't one,
   decorations changed behind the mod's back) or a failure of the last-but-one check.
 - **The language of the mod's windows**, and **the options window closed**.
@@ -78,6 +86,8 @@ playing, `none` not checked by anything.
 | `IsOn`, the player's dates: what is a date, both needed, inclusive ends, past the new year | T The player's own dates (4 tests); H |
 | `UsesGameDates`, `CustomWindow`, `DatesDontCount` | T The player's own dates; T What the game is told (the table's "On today"); H |
 | `GameDates` and `Bypass` (the game's own answer past the mod) | T As the player has it; T the table (closed again after every call); H |
+| The game's own events switch first (`GameSwitchOn`, `InSeason`, `GameSeason`; 2026-12-19: off, nothing of any event, whatever the settings say) | T The decorations in the world: "the game's own events switch ... off: nothing of any event shows" (Christmas on By date with the game's dates, Always and own dates around today, Halloween on Always: switched off, both events' decorations down, head 1050 as itself, the snow's gate no, "On today" and Status say why, the dated gate still the mod's; on again, all back; the mod off and the switch off, nothing); T The options window: "On today and Status" (the switch off, the mod on and off); H (every combination with the switch on and off, the dated gate without the switch) |
+| `SwitchGameOn` (the options window's button: the game's row's value and apply) | T The options window: "the game's events switch off: a notice line and a button ..." (pressed in the window: the switch on, one save of the game's settings file, held, the game told once, the decorations back, one log line); S CecilScan (the field, the apply saving and notifying, the game's own row doing the same); in the main menu: T the same test presses it with the library's rules as there (`OptionsWindow.TestOutsideGame`), the call itself read safe there in game 1.014.3 (the game's own main-menu Settings row makes it); a real press in the main menu **hand** |
 | `OtherGates`: the events a class of gates has besides Halloween (asked of the game's class at start, for one line in the log) | T Other mods and later games: asked of the game's class (none today, and the start said nothing) and of a **made-up** class with two gates and seven things that only look like gates; and that naming is all the mod does: no patch on such a gate, no cfg section, no tab, no word in "On today" |
 | The line in the log for an event the mod doesn't know (`Plugin.SayOtherEvents`) | **none in the game** while the game has no other event (the test reads the session's log and expects no such line); S CecilScan names a new event at a game update |
 
@@ -125,6 +135,7 @@ playing, `none` not checked by anything.
 |---|---|
 | The rows, their order, tabs, choices, descriptions; a row for every setting | T The options window: "the page"; T The mod: "every setting ... has a row" |
 | The greying rules | T "which rows are greyed when" (five settings of mode, part and mod switch, against the test's own rule) |
+| The line at the top of every tab while the game's events switch is off, with its button (`GameSwitchRow`) | T "the game's events switch off: a notice line and a button ...": no tab has it with the switch on; switched off under the open window, the tab shows it within the window's own refresh; every tab then has it first, once, in the mod's words; drawn as the library's notice (`EdWindowTests.Notice`: the band behind the row in its colour, as tall as the row, round the label and the button, the label warm); as outside a game the button usable, not greyed, not "Only in a game", and the same row without its opt-in greyed (the control); pressed, it goes from every tab; T "the page" lists it at the top of each tab; T Languages: the layout test measures it in every language with the switch off (4, 30 and 30 rows), its notice band checked in every language and tab; H its visibility in every combination |
 | `Today` | T the table (what it names), T "On today and Status" (its exact words in eight settings, and that it names the decorations exactly when they are up) |
 | The window opened, drawn, a switch pressed, Defaults, closed | T "the window opens ...", "a switch pressed ...", "Defaults ..." |
 | A tab for an event the mod doesn't know | there is none, by design (2026-11-18); T Other mods and later games checks the window has the two tabs only |
@@ -147,7 +158,7 @@ playing, `none` not checked by anything.
 | A text for every row in every language, the sentences that take a value still taking it | T Languages: "in every language each row has its text ..." |
 | Every character having a glyph | T Languages: "in every language of the game, in its own font ..." (2026-12-19): the game's language switched to each of its 11 as its Settings window does (unsaved), the window opened in it, every text of all three tabs (Christmas's too), every description, every choice's word, the Defaults question and the two lines' longest values asked of the font each is drawn in; T Languages: "in the game's own language ..." the same for the language the game is in |
 | Every text fitting its box in every language | T Languages: "in every language of the game, in its own font ..." (`EdLayoutTests`, the window library's `dev/TextRoom.cs`): per language and tab, each text's room (a one-line text at its smallest size, a wrapped one its height), where it is drawn against its box, the descriptions at 75%, every choice's word on its dropdown's face and in its open list at 80%, "On today" and Status in their longest cases, each shown in its own row (the row's value read from the case for the while, put back after and by the window's hold): the drawn value inside its box (220 wide, the row as tall as the value needs since the library's change of 2026-12-19), the box inside its row, every row of the tab under the one before, and the row's own height back after; a start that went wrong (the long Status sentences) is a check like the rest since that change (a warning before). Every measure in `BepInEx\GK2-ed-text-room.tsv` |
-| "On today" and Status in the game's language (the mod's own 18 words, `EdWords`) | T Languages: "in every language each row has its text ...": per language the two lines as they read, the event named as its tab, "Always" as the part's own choice, the switch by its label, no sentence left English, a number still in its place; T the table and "On today and Status" read them in English (pinned by `EdRun.Arrange`); S TranslationScan, l10n-sync |
+| "On today" and Status in the game's language, and the line about the game's events switch (the mod's own 23 words, `EdWords`) | T Languages: "in every language each row has its text ...": per language the two lines as they read, the event named as its tab, "Always" as the part's own choice, the switch by its label, no sentence left English, a number still in its place; T the table and "On today and Status" read them in English (pinned by `EdRun.Arrange`); S TranslationScan, l10n-sync |
 | How it reads and looks | **hand** |
 | How the Christmas tab looks in English, German and Japanese | T Pictures: "the options window's Christmas tab ..." writes the pictures (`BepInEx\GK2-ed-pictures\<time>\window-christmas-<id>[-end].png`), checked for their size and not blank; the look itself **hand** (the pictures) |
 
@@ -161,6 +172,7 @@ playing, `none` not checked by anything.
 6. A date typed into the window.
 7. The game's own Mods window line for the mod (as a Workshop item).
 8. Another language set in the game: the window's look (since 2026-12-19 the layout test opens the window in every language's font, and the pictures show the Christmas tab in three).
+9. The line about the game's events switch in the options window opened from the main menu: how the notice looks, its button pressed there (the setting on; whether the game's Settings row then shows On: the game sets that switch up in its window's Init, not at each Open, so it may show the old value until the next start, as after a press in a game; a save loaded with the decorations up; the log clean), and the game's own Settings row turned off and on while the options window is open.
 
 ## Runs
 
@@ -342,3 +354,9 @@ after a flyover, not before one); the Santa hat searched at every outdoor area's
 residual noise per area with the world held (an INFO line), the probe line's camera effects (NGSS's temporal jitter,
 post-processing's grain and antialiasing: what time can't hold), the seams' largest drop per picture, the flyover's
 state length and how long its picture showed, and the heads seen per area.
+
+**2026-12-19, the final code of 1.1.1** (before the version was raised; the game's events switch first, its notice line
+and button; the window library at `ab8ace7`): **326 passed, 0 failed, 0 warnings, 1 skipped** (the Santa-hat
+townsperson: none loaded). The mod's two warning lines in that session's log come from "after a load, decorations
+that don't match are put right", provoked by design. Not run again on the 1.1.1 build (the version alone changed).
+Still by hand: item 9 of the list above (the button in the main menu), in the release rehearsal.

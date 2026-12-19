@@ -33,6 +33,29 @@ foreach (string gateName in new[] { "IsHalloweenEvent", "IsChristmasEvent" }) //
 // the game's own events switch (game 1.014), which the plain gates ask and the in-game tests hold
 Check(dates?.Methods.Any(x => x.Name == "AreEventsEnabled" && x.IsStatic && x.Parameters.Count == 0) == true && dates?.Methods.Any(x => x.Name == "NotifyEventStateChanged" && x.IsStatic && x.Parameters.Count == 0) == true,
   "TemporaryEventDates.AreEventsEnabled() and NotifyEventStateChanged() (the game's switch, and its notice the mod sends after a setting changes)");
+// the switch itself, which the options window's button turns back on as the game's own row does (2026-12-19): the value on
+// the game's settings object, then its apply (the game's settings file saved, NotifyEventStateChanged); the in-game test of
+// the button holds SaveSystem.SaveGameSettings so the game's file is never written by a test
+var gameSettings = game.GetType("GameSettings");
+Check(gameSettings?.Fields.Any(f => f.Name == "temporaryEventsEnabled" && f.IsPublic && !f.IsStatic && f.FieldType.FullName == "System.Boolean") == true,
+  "GameSettings.temporaryEventsEnabled: a public bool field (the game's events switch)");
+Check(gameSettings?.Properties.Any(p => p.Name == "Instance" && p.GetMethod != null && p.GetMethod.IsStatic && p.PropertyType.FullName == "GameSettings") == true,
+  "GameSettings.Instance: static");
+var apply = gameSettings?.Methods.FirstOrDefault(x => x.Name == "ApplyTemporaryEventsSettings");
+Check(apply != null && !apply.IsStatic && apply.IsPublic && apply.Parameters.Count == 1 && apply.Parameters[0].ParameterType.FullName == "System.Boolean"
+  && apply.Body.Instructions.Any(i => i.Operand is MethodReference mr && mr.Name == "SaveGameSettings" && mr.DeclaringType.Name == "SaveSystem")
+  && apply.Body.Instructions.Any(i => i.Operand is MethodReference mr && mr.Name == "NotifyEventStateChanged" && mr.DeclaringType.Name == "TemporaryEventDates"),
+  "GameSettings.ApplyTemporaryEventsSettings(bool): saves through SaveSystem.SaveGameSettings and calls TemporaryEventDates.NotifyEventStateChanged");
+Check(game.GetType("SaveSystem")?.Methods.Any(x => x.Name == "SaveGameSettings" && x.IsStatic && x.Parameters.Count == 0 && x.HasBody) == true,
+  "SaveSystem.SaveGameSettings(): static, no parameters (held by the in-game test of the button)");
+// the game's Settings row for the switch: shown only while IsAnyEventDate(), set by its value and the apply (what the button does)
+var settingsWindow = game.GetType("UIGameSettingsWindow");
+var rowCode = settingsWindow?.Methods.Where(x => x.HasBody).SelectMany(x => x.Body.Instructions).ToList() ?? new List<Instruction>();
+foreach (var nested in settingsWindow?.NestedTypes ?? new Mono.Collections.Generic.Collection<TypeDefinition>())
+  foreach (var nm in nested.Methods.Where(x => x.HasBody)) rowCode.AddRange(nm.Body.Instructions);
+Check(rowCode.Any(i => i.Operand is MethodReference mr && mr.Name == "IsAnyEventDate") && rowCode.Any(i => i.Operand is MethodReference mr && mr.Name == "ApplyTemporaryEventsSettings")
+  && rowCode.Any(i => i.Operand is FieldReference fr && fr.Name == "temporaryEventsEnabled" && i.OpCode == OpCodes.Stfld),
+  "UIGameSettingsWindow: its events row shows by IsAnyEventDate() and sets temporaryEventsEnabled, then ApplyTemporaryEventsSettings (the button does the same)");
 
 // Every event gate the game has. A new one is not a failure (the mod gives it a Mode row by itself), but its content
 // should be looked at: tools/game-bundles.py, docs/seasonal-events.md "On a game update".

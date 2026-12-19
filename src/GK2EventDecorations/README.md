@@ -33,10 +33,13 @@ Christmas is three things too, each With Christmas or Never:
 - **The snow** on the day of Wrath each week. The game writes a snow day into the save (the weather and a player
   parameter) and ends it by that parameter alone, so one already falling ends at its usual time whatever is set.
 
-**The game's own events switch** (game 1.014: a row in its Settings window, shown only while an event is on, one switch
-for both): an event left on By date with the game's dates follows it, as without the mod; Always, Never and your own
-dates are the mod's word and win over it. A change in the mod's options tells the game its events changed, as its own
-switch does: zombies on the ground or carried redraw their heads, and a snow day starts or ends by the game's own rows.
+**The game's own events switch** (game 1.014: the row "Event Decorations" in its Settings window, shown only while an
+event is on, one switch for both) decides first: while it is off, nothing of any event shows, whatever the mod's
+settings say (By date, Always or your own dates); while it is on, everything shows as the mod's settings say. While it
+is off, every tab of the options window says so at its top, with a button "Turn it back on" that switches it on as the
+game's row does, on any day, in the main menu too; the line stands out (a warm band across the window). A
+change in the mod's options tells the game its events changed, as its own switch does: zombies on the ground or
+carried redraw their heads, and a snow day starts or ends by the game's own rows.
 
 - **Out of season nothing changes until you choose.** The default is By date: installed on any other day, the game
   looks as before. Set Halloween to Always for the decorations today.

@@ -231,6 +231,62 @@ Nothing changes for players.
 
 ## Event Decorations
 
+### 1.1.1 (2026-12-19)
+
+1.1.0 was prepared (committed and tagged) but never released: 1.1.1 carries all of it (the section below) and the
+game's events switch first, here. Players come from 1.0.1; the player notes say everything since:
+`docs/nexus/event-decorations-1.1.1-changelog.md` and `event-decorations-1.1.1-workshop-changenote.txt`. Settings carry
+over from 1.0.1 as in 1.1.0. Built for game 1.014.3 (Steam 27480838); the in-game suite on the final code (window
+library `ab8ace7`, before the version was raised) 2026-12-19: 326 passed, 0 failed, 0 warnings, 1 skipped (the
+Santa-hat townsperson, none loaded).
+
+- **The game's own events switch now decides first** (the user, 2026-12-19): while the game's "Event Decorations"
+  setting (its Settings window) is off, nothing of any event shows (decorations, ghost, zombie head, Santa hats, snow),
+  whatever the mod's settings say: By date, Always or your own dates. In 1.1.0 "By date" followed it and "Always" and
+  your own dates won over it. Switched on, everything shows as the mod's settings say.
+- While that setting is off, every tab of the options window says so at its top: "The game's own events setting is
+  off: no event decorations are shown.", with a button "Turn it back on" that switches it on as the game's own row
+  does (the game shows that row only while an event is on by its dates; the button works any day). The line goes
+  away as soon as the setting is on again, from the button or the game's Settings. The line stands out from the rows
+  round it (a warm band across the window, the words in the warm colour), and the button works in the main menu too
+  (the user, 2026-12-19), as the game's own Settings row does there.
+- "On today" and Status say when the game's events setting is off.
+- The new texts in the game's 10 other languages, translated and proofread per language.
+
+Development: `GameEvent.IsOn()` asks `TemporaryEventDates.AreEventsEnabled()` first (`Events.GameSwitchOn`), then the
+mode and dates (`InSeason()`, the game's dates through its dated overload, `Events.GameSeason`); the plain gates, both
+`ShouldLoad`s, the head patch and "On today" all go through it. The dated gate overloads answer the mod's settings
+without the switch (`Halloween/Christmas.ScriptsInSeason`), as the game's own dated overloads do: `IsAnyEventDate`
+(whether the game shows its row) and the refresher's ghost go-home row ask them so. The line is a window-library button
+row per tab (`OptionsPage.GameSwitchRow`, `visible:` while the switch is off, its label one word for the three tabs:
+`EdWords.GameSwitchOff` via `LastRowSays`; the rows' own label a fixed short name, `OptionsPage.GameSwitchRowName`, so their description and button keys, `button.game_events_setting.*`, survive a rewording of the line); its button calls `Events.SwitchGameOn` (`temporaryEventsEnabled = true;
+ApplyTemporaryEventsSettings()`). New words: `game_events_off.line`, `today.game_events_off`,
+`status.active_game_events_off`; `tools/l10n.json` gives the line a room of 110. Offline truth table rewritten to the
+new rule (46,129 checks over 2,880 combinations, all passing; also the line's visibility and Status);
+`CecilScan-EventDecorations` checks the switch's field, `ApplyTemporaryEventsSettings` (saves, notifies) and the game's
+own row. In-game tests: `EdChristmasTests.GameSwitch` rewritten (switch off: nothing of either event for By date,
+Always and own dates; the dated gate still the mod's), new `EdWindowTests.GameSwitchLine` (the line on every tab only
+while off, live; the button pressed in the window: switch on, the game's settings file saved once but held by a new
+suite hold that skips `SaveSystem.SaveGameSettings`, decorations back), `Lines` and `EdLayoutTests` with the switch off
+(4, 30 and 30 rows); `EdRun.GiveSettingsBack` puts the game's switch back before the world is matched. Run in
+game 2026-12-19 with the change below (the suite green, above).
+
+Development (2026-12-19, the same day): the line is the window library's new notice row and its button works outside a
+game (the library after `024c41c`: `page.Button(..., notice: true, outsideGame: true)`; a band behind the row in the library's
+warning colour, RGB 0.95 0.62 0.35, at 12% with a one-pixel frame of it at 50%, the label in it at full strength, the
+row 8 px taller than its label needs; every other button still greyed outside a game). The main-menu call was read in
+game 1.014.3 before: the game's own Settings window opens from its main menu and its row makes the same call there;
+`SaveSystem.SaveGameSettings` writes the settings alone; `TemporaryEventContentRefresher.Refresh` returns unless
+`MainGame` is in a game with a save, and the other two listeners (a zombie drop view, a worker icon) redraw only what
+they show; a save loaded after reads the setting (`WorldData.PrepareForGame`, the conditional content's `ShouldLoad`).
+Tests: `EdWindowTests.GameSwitchLine` checks the notice on every tab (`EdWindowTests.Notice`: the band behind the row
+in its colour, as tall as the row, round the label and the button, the label's colour) and, through the library's
+`OptionsWindow.TestOutsideGame` (the rows' rules as in the main menu, the window open), that the button is usable,
+not greyed and not "Only in a game", with a control (the same row without its opt-in greyed and saying it), then
+presses it there; `EdLayoutTests` checks the notice in every language and tab, and no longer lists a greyed
+description for the line (it is never greyed). Built against the library change; the suite green in game
+2026-12-19 (above).
+
 ### 1.1.0 (2026-12-19)
 
 Built for game 1.014 (Steam 27480838, game 1.014.3, Unity 6000.3.30f1; `docs/game-update-27480838.md`), which stopped

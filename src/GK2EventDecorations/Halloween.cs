@@ -116,11 +116,20 @@ namespace GK2EventDecorations
         // The gate's answer: what the game's Halloween scripts (the ghost) see.
         internal static bool ScriptsOn() => PieceOn(Ghost);
 
+        // The dated gate's answer: the same by the mod's settings alone, the game's events switch left out, as the game's own
+        // dated overload leaves it out (ScriptsOn is this and the switch).
+        internal static bool ScriptsInSeason() => Ghost.Value != PieceMode.Off && Events.Halloween.InSeason();
+
     }
 
-    // Both overloads of the gate: everything in the game calls the one without a date, which calls the other with
-    // DateTime.Now; the second patch keeps the answer if Mono inlines the first into a caller. With the decorations and
-    // the head answered by their own patches below, what is left on the gate is the event's scripts: the ghost.
+    // Both overloads of the gate: everything in the game calls the one without a date, which asks the game's events
+    // switch and then calls the other with DateTime.Now; the second patch keeps the answer if Mono inlines the first into
+    // a caller. With the decorations and the head answered by their own patches below, what is left on the gate is the
+    // event's scripts: the ghost. The plain gate's answer has the switch in it (ScriptsOn: off, no ghost); the dated
+    // one's hasn't (ScriptsInSeason), as the game's own dated overload hasn't: its other callers ask it as "would the
+    // event be on by its dates": TemporaryEventDates.IsAnyEventDate (the game's Settings row for its switch shows only
+    // then) and TemporaryEventContentRefresher.Refresh (the switch turned off at night: the ghost's walk is ended when
+    // Halloween would be on). Inlined into a caller, the plain gate is still the switch and the dated answer.
     [HarmonyPatch(typeof(TemporaryEventDates), nameof(TemporaryEventDates.IsHalloweenEvent), new Type[] { })]
     internal static class TemporaryEventDates_IsHalloweenEvent_Patch
     {
@@ -144,7 +153,7 @@ namespace GK2EventDecorations
             {
                 return true;
             }
-            __result = Halloween.ScriptsOn();
+            __result = Halloween.ScriptsInSeason();
             return false;
         }
     }

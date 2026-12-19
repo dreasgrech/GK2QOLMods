@@ -243,7 +243,7 @@ Read from the 1.014.3 decompile and bundles (Steam 27480838; `docs/game-update-2
   (`IsChristmasEvent()` / `IsChristmasEvent(DateTime)`, the same wrapping month-day rule). New `IsAnyEventDate()`.
 - **The game's own on/off switch.** `GameSettings.temporaryEventsEnabled` (default on, in the game's settings file,
   not the save). Both no-date gates are now `AreEventsEnabled() && <date check>`. The game's Settings window shows the
-  row ("ui_off"/"ui_on") **only while the real date is in an event** (`IsAnyEventDate`), one switch for both events.
+  row (labelled "Event Decorations", `ui_temp_event_toggle`; values "ui_off"/"ui_on") **only while the real date is in an event** (`IsAnyEventDate`), one switch for both events.
 - **The game's own live switch.** Changing that row calls `NotifyEventStateChanged` (`StateVersion++`, the event
   `OnEventStateChanged`), and `TemporaryEventContentRefresher.Refresh` then, in a running game: unloads every loaded
   conditional part whose `ShouldLoad` now says no (`GameSceneConfig.UnloadDisallowedConditionalContent`, new), loads
@@ -289,9 +289,10 @@ Read from the 1.014.3 decompile and bundles (Steam 27480838; `docs/game-update-2
    ghost on Always Halloween's head table would win over Christmas's in Christmas: the head patch (point 1) must answer
    the head on its own, not through that gate. And the `AddMissingConditionalContent` postfix now runs mid-game too,
    from the refresher, not only while a save loads.
-3. **The game's switch against ours:** (decided 2026-12-18, the user: **the mod's settings win**) our no-date gate prefix replaces `AreEventsEnabled() &&` too, so a player who
-   set the game's events Off still sees what the mod forces on. **The user's call:** the mod's settings win (as now),
-   or the game's Off wins over the mod's Always.
+3. **The game's switch against ours:** our no-date gate prefix replaces `AreEventsEnabled() &&` too, so a player who
+   set the game's events Off would still see what the mod forces on. Decided 2026-12-18 (the user): the mod's settings
+   win. **Decided again 2026-12-19 (the user): the game's Off wins over everything of the mod's** (By date, Always,
+   own dates), with a line and a button in the options window (section "Changed 2026-12-19" below).
 4. **Live switching:** the mod's own unload/load can become the game's (`TemporaryEventDates.NotifyEventStateChanged()`
    after a setting changes): the same `ShouldLoad` and `AddMissingConditionalContent` we patch, plus the zombie
    heads redrawn and the snow rows run. To read first: whether `NotifyEventStateChanged` from our window is safe at
@@ -324,8 +325,46 @@ over the game's events switch, while "By date" with the game's dates is the game
   refresher matches the content, runs the snow rows for today, and the zombie views redraw their heads.
 - The date overload's prefix still answers the scripts' part for any date (point 2): the game's Settings row shows
   while the mod forces an event on. Left as it is: with the mod's settings winning, the row's switch changes only what
-  is left to the game.
+  is left to the game. (Changed 2026-12-19: the switch decides first; the dated answer is the mod's without the switch,
+  below.)
 - Proof so far: the offline truth table (both events, the mod on and off, the game's switch on and off: 36,049 checks
   over 2,880 combinations, all passing), `tests/CecilScan-EventDecorations` all passing, the in-game suite built (new
   Christmas tests: gate/condition/hats/snow row in every combination, the two head tables, the decorations in the
   world), not yet run.
+
+### Changed 2026-12-19: the game's switch decides first
+
+The user's decision: while the game's own events setting is off (`GameSettings.temporaryEventsEnabled` false,
+`TemporaryEventDates.AreEventsEnabled()`), **every event of the mod is off**, every part of it (decorations, the ghost,
+the zombie head, the Santa hats, the snow), whatever the mod's settings say: By date, Always or the player's own dates.
+Until 1.1.0 By date followed the switch and Always and own dates won over it.
+
+- `GameEvent.IsOn()`: the mod off, the game's own answer (its switch included, as before); else the switch first
+  (`Events.GameSwitchOn`), then `InSeason()`: the mode and dates as before, the game's own dates read through its dated
+  overload (`Events.GameSeason`). Every answer of the mod goes through it: the plain gates (the ghost's and the snow's
+  scripts), both `ShouldLoad`s (the decorations, at a load and from the game's refresher), the head patch, "On today".
+  What is left to the game (`Untouched`) is the game's own code, which asks the switch itself.
+- **The dated overloads keep the mod's answer without the switch** (`ScriptsInSeason`), as the game's own dated
+  overloads never ask it. Their other callers ask "would the event be on by its dates": `IsAnyEventDate` (the game's
+  Settings row for the switch shows only then: it shows whenever the mod's ghost or snow would be on) and the
+  refresher's `!AreEventsEnabled() && IsHalloweenEvent(DateTime.Now)` (the switch turned off at night: the ghost's
+  go-home row runs when the mod's ghost would be out). Switch-gating them would hide the game's row and leave the
+  ghost out. Inlined into a caller, the plain gate is still `AreEventsEnabled() && <dated answer>`.
+- **The options window**: a line at the top of every tab while the switch is off ("The game's own events setting is
+  off: no event decorations are shown.") with a button "Turn it back on" beside it, which does what the game's row does
+  (`temporaryEventsEnabled = true; ApplyTemporaryEventsSettings()`: the game's settings file saved,
+  `NotifyEventStateChanged`, the refresher brings the decorations back). The game shows its own row only on event
+  dates (`UIGameSettingsWindow`, `IsAnyEventDate()`), so outside them this button is the only way back. One button row
+  of the window library per tab (its kind `Button` with `visible:`; its label one word of the mod's for the three
+  tabs, `SettingsPage.LastRowSays`); the window re-reads what shows twice a second, so the line comes and goes live
+  with the switch, from the game's row or the button. **The line is the library's notice row, its button working outside a game**
+  (the user's choice the same day; library `Button(..., notice: true, outsideGame: true)`): a warm band across the row,
+  and in the main menu the button works as the game's own main-menu Settings row does (the call read safe there: `Events.SwitchGameOn`).
+- "On today" with the switch off: every event "off", then "(the game's own events setting is off)", with the mod on
+  or off. Status while the mod runs: "Active, but the game's own events setting is off: no event shows".
+- Proof so far: the offline truth table with the new model (46,129 checks over 2,880 combinations, all passing:
+  every mode, own dates, part and the mod on and off, with the switch on and off, the dated gate without the switch,
+  the line shown exactly while the switch is off, Status), `tests/CecilScan-EventDecorations` (the switch's field, its
+  apply saving through `SaveSystem.SaveGameSettings` and notifying, the game's row's own code); the in-game tests
+  built and run 2026-12-19 on the final code: 326 passed, 0 failed, 0 warnings, 1 skipped
+  (docs/event-decorations-tests.md).

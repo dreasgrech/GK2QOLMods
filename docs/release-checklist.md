@@ -256,3 +256,20 @@ framework: 1.1.0 loaded, Christmas up at load (12 of 12 groups, 112 of 112 items
 date and on Always, no warning or error from the mod, the new cfg with `[Christmas]`; 2, over the 1.0.1 cfg with the
 framework: Halloween kept On with its dates 01-11 to 30-11, `[Christmas]` added, both events' decorations up at load,
 no warning or error. Both restored, the saves identical.
+
+Run 2026-12-19 for Event Decorations 1.1.1 (game 1.014.3, Steam build 27480838). 1.1.0 above was committed, zipped and
+tagged (`event-decorations-1.1.0`) but never uploaded: the user changed a rule first, so 1.1.1 carries all of 1.1.0
+and the rule (the game's own events switch decides first: off, no event of the mod shows, whatever By date, Always or
+own dates say; a notice line with a button "Turn it back on" at the top of every tab, working in a game and in the
+main menu; the window library at `ab8ace7`). Players come from 1.0.1, so the notes say everything since it. Versions
+raised in `Plugin.cs`, the csproj, `README.md` and `dist/README.md`; CHANGELOG's Unreleased closed as `1.1.1
+(2026-12-19)` with the 1.1.0 section kept below as the record; the two notes (`docs/nexus/event-decorations-1.1.1-*`,
+from 1.0.1's point of view); both page texts (the switch first, the button in a game or the main menu; the Workshop
+text 6,632 bytes); the in-game suite on the final code (before the version was raised) 326 passed, 0 failed, 0
+warnings, 1 skipped (the Santa-hat townsperson, none loaded); `build-dist.sh GK2EventDecorations` 0 warnings (the DLL
+316,416 bytes, its manifest 148 entries, identical with the installed game); `release-scans.sh GK2EventDecorations`
+19 of 19 green (the offline truth table 46,129 checks over 2,880 combinations); the dev builds of the mod and of the
+tests (whose start test reads the version) deployed again with the game closed. The other four dist
+DLLs left as released; `release/GK2-Event-Decorations-1.1.0.zip` and `workshop/GK2EventDecorations-1.0.1` untouched.
+The zip waits for the commit; its Workshop staging replaces the never-uploaded 1.1.0 staging in
+`workshop/GK2EventDecorations/`.

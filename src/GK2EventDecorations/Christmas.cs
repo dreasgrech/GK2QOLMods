@@ -106,10 +106,14 @@ namespace GK2EventDecorations
 
         // The gate's answer: what the game's Christmas scripts (the snow rows) see.
         internal static bool ScriptsOn() => PieceOn(Snow);
+
+        // The dated gate's answer: the same without the game's events switch, as the game's own dated overload (Halloween.cs).
+        internal static bool ScriptsInSeason() => Snow.Value != PieceMode.Off && Events.Christmas.InSeason();
     }
 
     // Both overloads of Christmas's gate, as Halloween's (Halloween.cs): the decorations and the hats are answered by
-    // their own patches, so what is left on the gate is the event's scripts: the snow.
+    // their own patches, so what is left on the gate is the event's scripts: the snow. The plain one with the game's
+    // events switch in its answer, the dated one without (as the game's own; Halloween.cs says why).
     [HarmonyPatch(typeof(TemporaryEventDates), nameof(TemporaryEventDates.IsChristmasEvent), new Type[] { })]
     internal static class TemporaryEventDates_IsChristmasEvent_Patch
     {
@@ -133,7 +137,7 @@ namespace GK2EventDecorations
             {
                 return true;
             }
-            __result = Christmas.ScriptsOn();
+            __result = Christmas.ScriptsInSeason();
             return false;
         }
     }

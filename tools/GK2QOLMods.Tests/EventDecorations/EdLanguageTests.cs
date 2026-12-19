@@ -143,11 +143,12 @@ namespace GK2QOLMods.Tests
                         string label = UI.Texts.Label(r), desc = UI.Texts.Desc(r);
                         if (string.IsNullOrEmpty(label) || (r.Entry != null && string.IsNullOrEmpty(desc))) empty++;
                         if (label == r.Label) labelsSame++;
-                        if (r.Entry != null)
+                        if (r.Entry != null || r.RowKind == UI.SettingsPage.RowKind.Button) // a button row's sentence too (the line about the game's events switch)
                         {
                             described++;
                             if (desc == r.Description) descriptionsSame++;
                         }
+                        if (r.RowKind == UI.SettingsPage.RowKind.Button && string.IsNullOrEmpty(UI.Texts.Button(r))) empty++;
                         if (r.RowKind == UI.SettingsPage.RowKind.Choice && r.ChoiceLabels != null)
                         {
                             for (int i = 0; i < r.ChoiceLabels.Length; i++) if (string.IsNullOrEmpty(UI.Texts.Choice(r, i))) empty++;

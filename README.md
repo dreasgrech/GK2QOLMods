@@ -10,7 +10,7 @@ so you can install any subset.
 | [Move Building](#move-building) | retired | Picked up a built building and put it down elsewhere; the game does it itself since 1.011. |
 | [Owned Count](#owned-count) | 1.0.4 | Item tooltips show how many of that item you own across inventory and every chest. |
 | [Tech Tree Search](#tech-tree-search) | 1.1.1 | A search box on the Tech Tree page: find a tech by name, or by what it unlocks, and jump to it. |
-| [Event Decorations](#event-decorations) | 1.1.0 | Choose when the game's Halloween and Christmas show: on their dates or your own, every day, or never; and which decorations, where. |
+| [Event Decorations](#event-decorations) | 1.1.1 | Choose when the game's Halloween and Christmas show: on their dates or your own, every day, or never; and which decorations, where. |
 
 **Looking for the donkey?** The rideable donkey and cart (GK2 Saddle Up, and the GK2 Donkey API it's built on) moved
 to their own repo on 2026-10-02, with their history: [GK2DonkeyAPI](https://github.com/dreasgrech/GK2DonkeyAPI). Until
@@ -173,8 +173,9 @@ mode is set to Always.
   scarecrows, pies, bats, ...; Christmas trees, wreaths, bells, candles, garlands, Santa's shadow), the candle glow,
   and walk-through decorations.
 - Changes apply at once: the decorations go up or down without reloading.
-- The game's own events switch (its Settings window, while an event is on): an event left on By date with the game's
-  dates follows it; Always, Never and your own dates win over it.
+- The game's own events switch (its Settings window, while an event is on) decides first: while it is off, no event
+  shows, whatever the mod's settings say (By date, Always or your own dates). Every tab of the options then says so
+  at its top, with a button "Turn it back on" that works any day, in a game or in the main menu.
 - The mod adds nothing to the save; removing it returns the events to the game's dates.
 - With Halloween off, a ghost the game left standing in the village is sent home.
 - An event a later game update adds is left to the game until a version of the mod knows it.

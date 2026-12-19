@@ -3,12 +3,16 @@ page.title,GK2 Event Decorations,GK2 Event Decorations,the page's title: the opt
 section.general,常规,General,a section
 section.halloween,万圣节,Halloween,a section
 section.christmas,圣诞节,Christmas,a section
+button.game_events_setting.desc,游戏自带的设置“活动装饰”（位于游戏的设置窗口中，仅在活动进行期间显示）已关闭，因此无论这里如何设置，都不会显示任何活动：没有装饰、幽灵、僵尸头、圣诞帽或雪。此按钮会将其重新开启，效果与该选项相同。,"The game's own setting ""Event Decorations"" (in its Settings window, shown there only while an event is on) is off, so no event shows: no decorations, ghost, zombie head, Santa hats or snow, whatever is set here. The button switches it back on, as that row does.","General, a button: its description"
+button.game_events_setting.button,重新开启,Turn it back on,"General, a button: the word on its button"
 Enabled.label,启用模组,Mod enabled,"General, a switch"
 Enabled.desc,开启：各活动按其标签页中的设置显示。关闭：由游戏按自带的日期决定，与未安装模组时相同。你的设置会被保留，以便你重新开启时使用。,"On: the events show as set on their tabs. Off: the game decides by its own dates, as without the mod; your settings are kept for when you switch it back on.","General, a switch: its description"
 info.status.label,状态,Status,the Status row a settings page may have (what the mod is doing right now): its label
 info.status.desc,模组是否正在运行。如果游戏更新改动了它所依赖的游戏代码，这里会说明，并且模组会保持关闭，直到发布更新后的版本。,"Whether the mod is running. After a game update that changed the game code it relies on, it says so here and stays off until an updated version.","General, an info line: its description"
 info.on_today.label,今日显示,On today,"General, an info line"
 info.on_today.desc,按当前的设置，每个活动今天会显示哪些内容。,"What of each event shows today, with the settings as they are now.","General, an info line: its description"
+halloween.button.game_events_setting.desc,游戏自带的设置“活动装饰”（位于游戏的设置窗口中，仅在活动进行期间显示）已关闭，因此无论这里如何设置，都不会显示任何活动：没有装饰、幽灵、僵尸头、圣诞帽或雪。此按钮会将其重新开启，效果与该选项相同。,"The game's own setting ""Event Decorations"" (in its Settings window, shown there only while an event is on) is off, so no event shows: no decorations, ghost, zombie head, Santa hats or snow, whatever is set here. The button switches it back on, as that row does.","Halloween, a button: its description"
+halloween.button.game_events_setting.button,重新开启,Turn it back on,"Halloween, a button: the word on its button"
 Mode.label,万圣节,Halloween,"Halloween, a choice"
 Mode.desc,按日期（Auto）：万圣节在游戏自带的日期（10月24日至11月7日）进行，或在下方的自定日期进行。始终（On）：每天都是。从不（Off）：完全没有万圣节。它的装饰、幽灵和僵尸头各自随万圣节显示，也可单独关闭（从不）。,"By date (Auto): Halloween on the game's own dates (24 October to 7 November), or on your own dates below. Always (On): every day. Never (Off): no Halloween at all. Its decorations, ghost and zombie head each show with Halloween, or can be switched off on their own (Never).","Halloween, a choice: its description"
 Mode.choice.0,按日期,By date,"Halloween, a choice: a choice"
@@ -73,6 +77,8 @@ CandleGlow.label,蜡烛与灯笼的光芒,Candle and lantern glow,"Halloween, a 
 CandleGlow.desc,蜡烛，以及灯笼和南瓜的光芒。关闭：装饰保留，但不点亮。,"The candles and the glow of lanterns and pumpkins. Off: the decorations stay, unlit.","Halloween, a switch: its description"
 BlockTheWay.label,装饰会挡路,Decorations block the way,"Halloween, a switch"
 BlockTheWay.desc,装饰会像游戏中的其他物体一样挡路。关闭：你可以立即穿过它们。村民的路线在加载存档时计算，所以要到下次加载后才会随之改变。,"Decorations block the way like the game's other objects. Off: you walk through them at once; villagers' paths are worked out when a save loads, so they follow at the next load.","Halloween, a switch: its description"
+christmas.button.game_events_setting.desc,游戏自带的设置“活动装饰”（位于游戏的设置窗口中，仅在活动进行期间显示）已关闭，因此无论这里如何设置，都不会显示任何活动：没有装饰、幽灵、僵尸头、圣诞帽或雪。此按钮会将其重新开启，效果与该选项相同。,"The game's own setting ""Event Decorations"" (in its Settings window, shown there only while an event is on) is off, so no event shows: no decorations, ghost, zombie head, Santa hats or snow, whatever is set here. The button switches it back on, as that row does.","Christmas, a button: its description"
+christmas.button.game_events_setting.button,重新开启,Turn it back on,"Christmas, a button: the word on its button"
 christmas.Mode.label,圣诞节,Christmas,"Christmas, a choice"
 christmas.Mode.desc,按日期（Auto）：圣诞节在游戏自带的日期（12月17日至1月10日）进行，或在下方的自定日期进行。始终（On）：每天都是。从不（Off）：完全没有圣诞节。它的装饰、圣诞帽和雪各自随圣诞节显示，也可单独关闭（从不）。,"By date (Auto): Christmas on the game's own dates (17 December to 10 January), or on your own dates below. Always (On): every day. Never (Off): no Christmas at all. Its decorations, Santa hats and snow each show with Christmas, or can be switched off on their own (Never).","Christmas, a choice: its description"
 christmas.Mode.choice.0,按日期,By date,"Christmas, a choice: a choice"
@@ -170,7 +176,10 @@ today.and,{0}、{1},"{0}, {1}","the ""On today"" line: how two items of the list
 today.with_note,{0}（{1}）,{0} ({1}),"the ""On today"" line with a remark after it; {0}: the line so far, {1}: the remark (the sentence below)"
 today.dates_dont_count,自定日期无效，两个日期都需填写，格式为日-月，例如24-10，因此使用游戏自带的日期,"your own dates don't count: both are needed, as day-month like 24-10, so the game's dates apply","a remark shown in brackets after the ""On today"" line (the brackets are added around it: use none inside it): the player typed only one of the two dates, or the settings file holds something that is not a date; 24-10 is an example of the form (day-month: 24 October) and stays as it is"
 today.game_dates,{0}（游戏自带的日期）,{0} (the game's own dates),"the ""On today"" line while the mod is switched off: what shows is decided by the game's own dates; {0}: the line so far"
+today.game_events_off,{0}（游戏自带的“活动装饰”设置已关闭）,{0} (the game's own events setting is off),"the ""On today"" line while the game's own events setting is off (its Settings window's row ""Event Decorations""): then no event shows, whatever this mod's settings say; {0}: the line so far, every event in it ""off"""
+game_events_off.line,游戏自带的“活动装饰”设置已关闭：所有活动装饰都不会显示。,The game's own events setting is off: no event decorations are shown.,"a line at the top of every tab of the options window, shown only while the game's own events setting is off (its Settings window's row ""Event Decorations""); a button beside it switches that setting back on. ""event decorations"" here: everything this mod shows for an event (decorations, ghost, zombie head, Santa hats, snow)"
 status.active,运行中,Active,the Status line: the mod is running
+status.active_game_events_off,运行中，但游戏自带的“活动装饰”设置已关闭：不会显示任何活动,"Active, but the game's own events setting is off: no event shows","the Status line: the mod is running, but the game's own events setting (its Settings window's row ""Event Decorations"") is off, so no event shows, whatever this mod's settings say"
 status.off,已关闭：未勾选“{0}”,"Off: ""{0}"" is unchecked","the Status line while the player has switched the mod off; {0}: the switch's name, already translated (Mod enabled)"
 status.not_started,未启动,not started,the Status line before the mod has started (hardly ever seen)
 status.check_failed,已停用：无法运行对游戏代码的检查（参见BepInEx/LogOutput.log）。,Disabled: its check of the game's code could not run (see BepInEx/LogOutput.log).,the Status line: the mod switched itself off at start; BepInEx/LogOutput.log is a file's path and stays as it is

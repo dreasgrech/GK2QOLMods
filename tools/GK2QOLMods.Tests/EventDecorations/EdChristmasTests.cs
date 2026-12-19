@@ -117,58 +117,113 @@ namespace GK2QOLMods.Tests
             }
         }
 
-        // The game's own events switch (game 1.014, its Settings row "temporary events") against the mod's settings, in the
-        // running game (the user, 2026-12-18: the mod's word wins; "By date" with the game's dates is the game's to decide).
-        // The game's dates made to say Christmas; the switch turned off and on as the game's row does it (the value, then
-        // the game's own notice, without writing the game's settings file); the decorations and a Santa-hat head looked at.
+        // The game's own events switch (game 1.014, its Settings row "Event Decorations") against the mod's settings, in the
+        // running game (the user, 2026-12-19: the switch off, nothing of any event shows, whatever the mod's settings say;
+        // until 1.1.0 By date followed it and Always and the player's own dates won over it). Christmas with its decorations
+        // and Santa hats following it, set three ways that each show it today: By date on the game's dates (made to say
+        // Christmas), Always, and the player's own dates around today; Halloween on Always with its decorations. For each,
+        // the switch turned off and on again as the game's row turns it (the value, then the game's own notice; the game's
+        // settings file is never written, EdRun.SwitchGame): off, both events' decorations down, head 1050 as itself, the
+        // gate no (the snow's scripts, asked with the snow on "With Christmas" and the mod's ear off, so no snow row runs),
+        // "On today" and Status say why; on, everything back. The gate's dated overload keeps the mod's answer without the
+        // switch, as the game's own dated overload (the game's Settings row and its ghost's end ask it so).
         internal static IEnumerator GameSwitch()
         {
             if (!EdRun.Ready()) yield break;
             EdRun.Arrange();
             try
             {
-                if (!EdRun.InSeason())
-                {
-                    Test.Skip("the game's dates can't be made to say Christmas here: the switch's rows can't be told apart");
-                    yield break;
-                }
-                ED.Events.Christmas.Mode.Value = ED.EventMode.Auto;
+                bool season = EdRun.InSeason(); // the game's dates made to say Christmas (and Halloween): By date on them shows it
+                DateTime now = DateTime.Now;
+                string before = ED.GameEvent.DayMonth(now.AddDays(-1).Month * 100 + now.AddDays(-1).Day);
+                string after = ED.GameEvent.DayMonth(now.AddDays(1).Month * 100 + now.AddDays(1).Day);
+                var ways = new List<(string Name, ED.EventMode Mode, string Start, string End)>();
+                if (season) ways.Add(("By date on the game's dates", ED.EventMode.Auto, "", ""));
+                else Test.Info("the game's dates can't be made to say Christmas here: By date on the game's dates is left out (Always and the player's own dates are checked)");
+                ways.Add(("Always", ED.EventMode.On, "", ""));
+                ways.Add(($"By date on the player's own dates {before} to {after}", ED.EventMode.Auto, before, after));
+                ED.Halloween.Decorations.Value = ED.PieceMode.Event; // Halloween on Always (EdRun.Arrange): its decorations up
                 ED.Christmas.Decorations.Value = ED.PieceMode.Event;
                 ED.Christmas.SantaHats.Value = ED.PieceMode.Event;
-                yield return Test.Frames(3);
-                Test.Check(Content(out _) != null && TemporaryEventHeadSkinOverride.Resolve(1050) == 1062,
-                    $"the game's switch on, Christmas by date: the decorations up ({Content(out _) != null}), head 1050 in its Santa hat ({TemporaryEventHeadSkinOverride.Resolve(1050)})");
+                const string offLine = "Halloween: decorations; Christmas: off";
+                const string offToday = "Halloween: off; Christmas: off (the game's own events setting is off)";
+                foreach (var w in ways)
+                {
+                    ED.Events.Christmas.Start.Value = w.Start;
+                    ED.Events.Christmas.End.Value = w.End;
+                    ED.Events.Christmas.Mode.Value = w.Mode;
+                    yield return Test.Frames(3);
+                    string what = $"Christmas {w.Name}";
+                    Test.Check(Content(out _) != null && EdWorld.Up && TemporaryEventHeadSkinOverride.Resolve(1050) == 1062 && Gate(out bool dated) && dated
+                        && ED.OptionsPage.Today() == "Halloween: decorations; Christmas: decorations, Santa hats" && ED.Plugin.StatusShown() == "Active",
+                        $"the game's switch on, {what}: Christmas's decorations up ({Content(out _) != null}), Halloween's up ({EdWorld.Up}), head 1050 in its Santa hat ({TemporaryEventHeadSkinOverride.Resolve(1050)}), the gate yes with the snow on ({Gate(out _)}), \"On today\" \"{ED.OptionsPage.Today()}\", Status \"{ED.Plugin.StatusShown()}\"");
 
-                SwitchGame(false);
-                yield return Test.Frames(3);
-                Test.Check(Content(out _) == null && TemporaryEventHeadSkinOverride.Resolve(1050) == 1050,
-                    $"the game's switch off, Christmas by date: the game decides, the decorations down ({Content(out _) == null}), head 1050 as itself ({TemporaryEventHeadSkinOverride.Resolve(1050)})");
+                    EdRun.SwitchGame(false);
+                    yield return Test.Frames(3);
+                    bool gate = Gate(out bool datedOff);
+                    Test.Check(Content(out _) == null && !EdWorld.Up && TemporaryEventHeadSkinOverride.Resolve(1050) == 1050 && !gate
+                        && ED.OptionsPage.Today() == offToday && ED.Plugin.StatusShown() == "Active, but the game's own events setting is off: no event shows",
+                        $"the game's switch off, {what}: nothing shows: Christmas's decorations down ({Content(out _) == null}), Halloween's down ({!EdWorld.Up}), head 1050 as itself ({TemporaryEventHeadSkinOverride.Resolve(1050)}), the gate no with the snow on ({!gate}), \"On today\" \"{ED.OptionsPage.Today()}\", Status \"{ED.Plugin.StatusShown()}\"");
+                    Test.Check(datedOff, $"the game's switch off, {what}: the gate's dated overload still says yes ({datedOff}), as the game's own dated check, which never asks the switch");
 
-                ED.Events.Christmas.Mode.Value = ED.EventMode.On;
-                yield return Test.Frames(3);
-                Test.Check(Content(out _) != null && TemporaryEventHeadSkinOverride.Resolve(1050) == 1062,
-                    $"the game's switch off, Christmas on Always: the mod's word wins, the decorations up ({Content(out _) != null}), head 1050 in its Santa hat ({TemporaryEventHeadSkinOverride.Resolve(1050)})");
+                    EdRun.SwitchGame(true);
+                    yield return Test.Frames(3);
+                    Test.Check(Content(out _) != null && EdWorld.Up && TemporaryEventHeadSkinOverride.Resolve(1050) == 1062,
+                        $"the game's switch on again, {what}: both events' decorations back ({Content(out _) != null}, {EdWorld.Up}), head 1050 in its Santa hat again ({TemporaryEventHeadSkinOverride.Resolve(1050)})");
+                }
 
-                SwitchGame(true);
+                // the mod's own Never still wins with the switch on
                 ED.Events.Christmas.Mode.Value = ED.EventMode.Off;
                 yield return Test.Frames(3);
-                Test.Check(Content(out _) == null && TemporaryEventHeadSkinOverride.Resolve(1050) == 1050,
-                    $"the game's switch on, Christmas on Never: the mod's word wins, the decorations down ({Content(out _) == null}), head 1050 as itself ({TemporaryEventHeadSkinOverride.Resolve(1050)})");
+                Test.Check(Content(out _) == null && TemporaryEventHeadSkinOverride.Resolve(1050) == 1050 && ED.OptionsPage.Today() == offLine,
+                    $"the game's switch on, Christmas on Never: its decorations down ({Content(out _) == null}), head 1050 as itself ({TemporaryEventHeadSkinOverride.Resolve(1050)}), \"On today\" \"{ED.OptionsPage.Today()}\"");
+                if (season)
+                {
+                    // the mod switched off and the game's switch off, in season: the game's own answer is no event either. Asked,
+                    // not shown: the mod's ear off and the game told nothing (with the mod off and the season in, the game's
+                    // own refresher would run the ghost's go-home row at night)
+                    EdRun.Detach();
+                    try
+                    {
+                        ED.Plugin.Enabled.Value = false;
+                        EdRun.GameEventsOn = false;
+                        Test.Check(!ED.Halloween.DecorationsOn() && !ED.Christmas.DecorationsOn() && ED.OptionsPage.Today() == offToday,
+                            $"the mod switched off, the game's switch off, in season: the game says no event either (Halloween's decorations {ED.Halloween.DecorationsOn()}, Christmas's {ED.Christmas.DecorationsOn()}), \"On today\" \"{ED.OptionsPage.Today()}\"");
+                    }
+                    finally
+                    {
+                        EdRun.GameEventsOn = true;
+                        ED.Plugin.Enabled.Value = true;
+                        EdRun.Attach();
+                    }
+                }
             }
             finally
             {
-                SwitchGame(true);
+                EdRun.SwitchGame(true);
                 EdRun.Arrange();
             }
         }
 
-        // The game's row: its value, then the game's own notice (what GameSettings.ApplyTemporaryEventsSettings does but
-        // the settings file's save, which a test never writes).
-        private static void SwitchGame(bool on)
+        // What the gate says to the snow's scripts with the snow on "With Christmas", both overloads (the plain one asks the
+        // game's switch, the dated one not); the snow set and put back with the mod's ear off, so the game is told nothing
+        // and no snow row runs.
+        private static bool Gate(out bool dated)
         {
-            if (EdRun.GameEventsOn == on) return;
-            EdRun.GameEventsOn = on;
-            TemporaryEventDates.NotifyEventStateChanged();
+            ED.PieceMode was = ED.Christmas.Snow.Value;
+            bool deaf = EdRun.Detached;
+            EdRun.Detach();
+            try
+            {
+                ED.Christmas.Snow.Value = ED.PieceMode.Event;
+                dated = TemporaryEventDates.IsChristmasEvent(DateTime.Now);
+                return TemporaryEventDates.IsChristmasEvent();
+            }
+            finally
+            {
+                ED.Christmas.Snow.Value = was;
+                if (!deaf) EdRun.Attach();
+            }
         }
 
         internal static GameObject Content(out GameSceneConfig owner)

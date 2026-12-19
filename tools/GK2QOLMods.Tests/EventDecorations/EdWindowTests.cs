@@ -52,8 +52,10 @@ namespace GK2QOLMods.Tests
                 Test.Fail("the mod made no settings page");
                 yield break;
             }
-            // the rows in the window's order, by this test's own list: a key, or # and a heading
-            var want = new List<string> { "Enabled", "info:Status", "info:On today", "Mode", "Start", "End", "#Parts of the event" };
+            // the rows in the window's order, by this test's own list: a key, or # and a heading; each tab first the line about the
+            // game's own events setting (a button row, shown only while that setting is off: GameSwitchLine)
+            string line = "button:" + ED.OptionsPage.GameSwitchRowName;
+            var want = new List<string> { line, "Enabled", "info:Status", "info:On today", line, "Mode", "Start", "End", "#Parts of the event" };
             want.AddRange(Parts);
             want.Add("#Areas");
             want.AddRange(EdWorld.AreaKeys);
@@ -63,7 +65,7 @@ namespace GK2QOLMods.Tests
             want.AddRange(Extras);
             // the Christmas tab (game 1.014), as Halloween's: its mode and dates, its three parts, its areas and kinds (Santa's shadow
             // the last kind), glow and blocking
-            want.AddRange(new[] { "Mode", "Start", "End", "#Parts of the event", "Decorations", "SantaHats", "Snow", "#Areas" });
+            want.AddRange(new[] { line, "Mode", "Start", "End", "#Parts of the event", "Decorations", "SantaHats", "Snow", "#Areas" });
             foreach (ED.Area a in ED.Christmas.Areas) want.Add(a.Key);
             want.Add("#Kinds of decorations");
             foreach (ED.Kind k in ED.Christmas.Kinds) want.Add(k.Key);
@@ -75,7 +77,7 @@ namespace GK2QOLMods.Tests
             {
                 if (!page.InOptions(r)) continue;
                 if (!sections.Contains(ShownName(r))) sections.Add(ShownName(r));
-                have.Add(r.Entry != null ? r.Entry.Definition.Key : r.RowKind == UI.SettingsPage.RowKind.Info ? "info:" + r.Label : "#" + r.Label);
+                have.Add(r.Entry != null ? r.Entry.Definition.Key : r.RowKind == UI.SettingsPage.RowKind.Info ? "info:" + r.Label : r.RowKind == UI.SettingsPage.RowKind.Button ? "button:" + r.Label : "#" + r.Label);
                 if (string.IsNullOrEmpty(r.Label)) poor.Add("a row without a name");
                 else if (r.Entry != null && (r.Description ?? "").Length < 20) poor.Add($"'{r.Label}' has no description");
             }
@@ -398,8 +400,10 @@ namespace GK2QOLMods.Tests
                     yield break;
                 }
                 var wrong = new List<string>();
+                int asked = 0;
                 void Reads(string want, string when)
                 {
+                    asked++;
                     string line = ED.OptionsPage.Today();
                     bool world = line.Contains("decorations") == EdWorld.Up;
                     if (line != want || !world) wrong.Add($"{when}: \"{line}\"{(line != want ? $" (expected \"{want}\")" : "")}{(world ? "" : $" while the decorations are {(EdWorld.Up ? "up" : "down")}")}");
@@ -430,8 +434,28 @@ namespace GK2QOLMods.Tests
                     EdRun.Season(false);
                 }
                 ED.Plugin.Enabled.Value = true;
-                Test.Check(wrong.Count == 0, $"\"On today\" reads as it should in {(EdRun.ForceWorks ? 8 : 7) - wrong.Count} of {(EdRun.ForceWorks ? 8 : 7)} settings, and names the decorations exactly when they are up{EdWorld.Some(wrong, 8)}");
+                // the game's own events switch off (2026-12-19): every event off whatever the settings say, and the line says why;
+                // turned as the game's row turns it, the world given frames to follow the game's refresher
+                ED.Events.Halloween.Mode.Value = ED.EventMode.On;
+                ED.Halloween.Decorations.Value = ED.PieceMode.Event;
+                ED.Halloween.Ghost.Value = ED.PieceMode.Off;
+                ED.Halloween.ZombieHead.Value = ED.PieceMode.Event;
+                EdRun.SwitchGame(false);
+                yield return Test.Frames(3);
+                Reads("Halloween: off; Christmas: off (the game's own events setting is off)", "the game's events switch off, Halloween on Always with its decorations and head");
+                string statusGameOff = ED.Plugin.StatusShown();
+                ED.Plugin.Enabled.Value = false;
+                yield return Test.Frames(3);
+                Reads("Halloween: off; Christmas: off (the game's own events setting is off)", "the game's events switch off, the mod switched off");
+                string statusBothOff = ED.Plugin.StatusShown();
+                ED.Plugin.Enabled.Value = true;
+                EdRun.SwitchGame(true);
+                yield return Test.Frames(3);
+                Reads("Halloween: decorations, zombie head; Christmas: off", "the game's events switch on again");
+                Test.Check(wrong.Count == 0, $"\"On today\" reads as it should in {asked - wrong.Count} of {asked} settings, and names the decorations exactly when they are up{EdWorld.Some(wrong, 8)}");
                 Test.Check(statusOff == "Off: \"Mod enabled\" is unchecked", $"Status with the mod switched off: \"{statusOff}\"");
+                Test.Check(statusGameOff == "Active, but the game's own events setting is off: no event shows" && statusBothOff == "Off: \"Mod enabled\" is unchecked",
+                    $"Status with the game's events switch off: \"{statusGameOff}\"; with the mod switched off too, the mod's own switch named: \"{statusBothOff}\"");
                 Test.Check(described == "Halloween (On; ghost Off, zombie head Off), Christmas (Off; decorations Off, Santa hats Off, snow Off)", $"the log's start line would name the same settings as \"{described}\" (Halloween on Always, the ghost and the zombie head on Never; Christmas on Never with its parts, as the tests arrange it)");
                 yield return null;
             }
@@ -560,6 +584,211 @@ namespace GK2QOLMods.Tests
                 if (UI.OptionsWindow.IsOpen) UI.OptionsWindow.TestClose(back: true);
                 EdRun.Arrange();
             }
+        }
+
+        // ------------------------------------------------------------------ the game's own events switch
+
+        // While the game's own events setting is off (game 1.014, its Settings row "Event Decorations") nothing of any event
+        // shows (the user, 2026-12-19), and every tab of the window says so at its top: a line, and beside it a button that
+        // switches the setting back on as the game's own row does (its value, then GameSettings.ApplyTemporaryEventsSettings:
+        // the game's settings file saved, the game told). The line is there only while the setting is off, and the window
+        // follows a change by itself (its half-second refresh, never asked here): the switch turned off under the open
+        // window brings it, the button takes it away. The button pressed through its own control in the window, with the
+        // game's settings file held (EdRun.HoldGameSettingsFile: the save counted and skipped, never written); the switch,
+        // the settings and the window put back after.
+        internal static IEnumerator GameSwitchLine()
+        {
+            if (!EdRun.Ready()) yield break;
+            UI.SettingsPage page = EdRun.Page();
+            if (page == null)
+            {
+                Test.Fail("the mod made no settings page");
+                yield break;
+            }
+            yield return Free();
+            if (!Clear) yield break;
+            EdRun.Arrange();
+            try
+            {
+                if (!EdRun.HoldGameSettingsFile())
+                {
+                    Test.Fail("the game's SaveSystem.SaveGameSettings could not be held: the button, which saves the game's settings file, is not pressed");
+                    yield break;
+                }
+                // something to come back: Christmas on Always with its decorations
+                ED.Events.Christmas.Mode.Value = ED.EventMode.On;
+                ED.Christmas.Decorations.Value = ED.PieceMode.Event;
+                yield return Test.Frames(3);
+                bool upBefore = EdChristmasTests.Content(out _) != null;
+                UI.OptionsWindow.Open(page);
+                yield return Test.Frames(2);
+                if (!UI.OptionsWindow.IsShown)
+                {
+                    Test.Fail("the options window didn't open");
+                    yield break;
+                }
+                var wrong = new List<string>();
+                yield return LineOnTabs(false, wrong);
+                Test.Check(upBefore && wrong.Count == 0, $"the game's switch on: no tab has the line (Christmas's decorations up: {upBefore}){EdWorld.Some(wrong)}");
+
+                // switched off under the open window (as the game's own row does it), on the Christmas tab: the window brings the
+                // line by itself, and the decorations go
+                UI.OptionsWindow.TestShowSection("Christmas");
+                yield return Test.Frames(1);
+                EdRun.SwitchGame(false);
+                yield return RefreshTick();
+                UI.SettingsPage.Row shown = LineRow();
+                bool down = EdChristmasTests.Content(out _) == null;
+                Test.Check(shown != null && down, $"the game's switch turned off under the open window: the Christmas tab shows the line at its top within the window's own refresh ({shown != null}), the decorations are down ({down})");
+                wrong.Clear();
+                yield return LineOnTabs(true, wrong);
+                Test.Check(wrong.Count == 0, $"the game's switch off: every tab has the line at its top, its words and its button's as the mod's{EdWorld.Some(wrong)}");
+
+                // outside a game (the main menu), as the window's rules take it there (the library's TestOutsideGame: the window
+                // stays open, the game stays loaded): the button is usable, not greyed at the window's refresh, and its
+                // description has no "Only in a game."; the control: the same row without its opt-in is greyed and says it
+                UI.OptionsWindow.TestShowSection("Christmas");
+                yield return Test.Frames(1);
+                UI.SettingsPage.Row l = LineRow();
+                bool outUsable = false, outGreyed = true, outSays = true, ctlUsable = true, ctlGreyed = false, ctlSays = false;
+                string onlyInGame = UI.Words.OnlyInGame.Text;
+                if (l != null)
+                {
+                    UI.OptionsWindow.TestOutsideGame = true;
+                    try
+                    {
+                        outUsable = UI.OptionsWindow.Usable(l);
+                        UI.OptionsWindow.TestRefresh();
+                        outGreyed = UI.OptionsWindow.TestRowGreyed(l);
+                        outSays = UI.OptionsWindow.TestDescription(l).Contains(onlyInGame);
+                        l.OutsideGame = false;
+                        ctlUsable = UI.OptionsWindow.Usable(l);
+                        UI.OptionsWindow.TestRefresh();
+                        ctlGreyed = UI.OptionsWindow.TestRowGreyed(l);
+                        ctlSays = UI.OptionsWindow.TestDescription(l).Contains(onlyInGame);
+                    }
+                    finally
+                    {
+                        l.OutsideGame = true;
+                        UI.OptionsWindow.TestRefresh(); // the row live again, as outside a game with its opt-in
+                    }
+                }
+                Test.Check(l != null && outUsable && !outGreyed && !outSays && !ctlUsable && ctlGreyed && ctlSays,
+                    $"as outside a game (the main menu): the line's button usable ({outUsable}), not greyed ({!outGreyed}), its description without \"Only in a game.\" ({!outSays}); the control, the row without its opt-in: greyed ({ctlGreyed}, usable {ctlUsable}), saying it ({ctlSays})");
+
+                // the button, pressed through its own control on the Christmas tab, still as outside a game (the press goes
+                // through the rules there: OptionsWindow.PressRow asks Usable); the game itself is loaded, so its refresher
+                // puts the decorations back
+                int version = TemporaryEventDates.StateVersion, mark = EdRun.Mark;
+                UnityEngine.UI.Button button = LineButton(LineRow());
+                bool pressed = button != null;
+                if (pressed) button.onClick.Invoke();
+                UI.OptionsWindow.TestOutsideGame = false;
+                yield return Test.Frames(3);
+                bool up = EdChristmasTests.Content(out _) != null;
+                Test.Check(pressed && EdRun.GameEventsOn && EdRun.SavesHeld == 1 && TemporaryEventDates.StateVersion == version + 1 && up
+                    && EdRun.Count("switched back on from the options window", mark) == 1,
+                    $"the button pressed as outside a game ({pressed}): the game's switch is on ({EdRun.GameEventsOn}), the game's settings file saved once as the game's row saves it ({EdRun.SavesHeld} save(s), held: not written), the game told once ({TemporaryEventDates.StateVersion - version}), the decorations back ({up}), one line in the mod's log");
+                yield return RefreshTick();
+                Test.Check(LineRow() == null, "the line and its button gone from the tab within the window's own refresh");
+                wrong.Clear();
+                yield return LineOnTabs(false, wrong);
+                Test.Check(wrong.Count == 0, $"and from every tab{EdWorld.Some(wrong)}");
+            }
+            finally
+            {
+                UI.OptionsWindow.TestOutsideGame = false;
+                EdRun.LetGameSettingsFileGo();
+                if (UI.OptionsWindow.IsOpen) UI.OptionsWindow.TestClose(back: true);
+                EdRun.Arrange();
+            }
+        }
+
+        // Over the window's own refresh (twice a second, by the unscaled clock: the game is paused under the window).
+        private static IEnumerator RefreshTick()
+        {
+            float until = Time.unscaledTime + 0.75f;
+            while (Time.unscaledTime < until) yield return null;
+            yield return null;
+        }
+
+        // The line's row among the shown tab's rows, or null.
+        private static UI.SettingsPage.Row LineRow()
+        {
+            foreach (UI.SettingsPage.Row r in UI.OptionsWindow.TestRows())
+            {
+                if (r.RowKind == UI.SettingsPage.RowKind.Button && r.LabelWord == ED.EdWords.GameSwitchOff) return r;
+            }
+            return null;
+        }
+
+        private static UnityEngine.UI.Button LineButton(UI.SettingsPage.Row r)
+        {
+            GameObject go = r != null ? UI.OptionsWindow.TestRowObject(r) : null;
+            Transform b = go != null ? go.transform.Find(UI.UiOwner.NamePrefix + "options button") : null;
+            return b != null ? b.GetComponent<UnityEngine.UI.Button>() : null;
+        }
+
+        // Each tab shown in turn: the line there or not as wanted; there, the first row, once, its label and its button's
+        // word drawn as the mod's (the line's word, "Turn it back on"), the button usable (in a game; outside one: GameSwitchLine),
+        // the row drawn as a notice (Notice).
+        private static IEnumerator LineOnTabs(bool want, List<string> wrong)
+        {
+            foreach (string tab in new[] { General, Halloween, "Christmas" })
+            {
+                UI.OptionsWindow.TestShowSection(tab);
+                yield return Test.Frames(1);
+                List<UI.SettingsPage.Row> rows = UI.OptionsWindow.TestRows();
+                int count = 0;
+                foreach (UI.SettingsPage.Row r in rows) if (r.RowKind == UI.SettingsPage.RowKind.Button && r.LabelWord == ED.EdWords.GameSwitchOff) count++;
+                if (!want)
+                {
+                    if (count > 0) wrong.Add($"{tab}: the line shows");
+                    continue;
+                }
+                UI.SettingsPage.Row line = LineRow();
+                if (count != 1 || rows.Count == 0 || rows[0] != line)
+                {
+                    wrong.Add($"{tab}: the line {(count == 0 ? "is missing" : count > 1 ? $"shows {count} times" : "is not the first row")}");
+                    continue;
+                }
+                GameObject go = UI.OptionsWindow.TestRowObject(line);
+                Transform labelT = go != null ? go.transform.Find(UI.UiOwner.NamePrefix + "options label") : null;
+                TMPro.TextMeshProUGUI label = labelT != null ? labelT.GetComponent<TMPro.TextMeshProUGUI>() : null;
+                UnityEngine.UI.Button button = LineButton(line);
+                TMPro.TextMeshProUGUI word = button != null ? button.GetComponentInChildren<TMPro.TextMeshProUGUI>(true) : null;
+                if (label == null || label.text != ED.EdWords.GameSwitchOff.English) wrong.Add($"{tab}: its label reads \"{(label != null ? label.text : "(none)")}\"");
+                if (word == null || word.text != "Turn it back on") wrong.Add($"{tab}: its button reads \"{(word != null ? word.text : "(none)")}\"");
+                if (!UI.OptionsWindow.Usable(line) || UI.OptionsWindow.TestRowGreyed(line)) wrong.Add($"{tab}: its button is greyed");
+                string notice = Notice(line, label);
+                if (notice != null) wrong.Add($"{tab}: {notice}");
+            }
+        }
+
+        // The line drawn as the library's notice (Button notice:, RowControls.NoticeBand): the row and its button opted in
+        // (notice, outside a game), a band behind everything of the row in the band's colour, as tall as the row and inside
+        // the column, round the label and the button, and the label in the notice colour. Null, or what isn't.
+        internal static string Notice(UI.SettingsPage.Row line, TMPro.TextMeshProUGUI label)
+        {
+            if (!line.Notice || !line.OutsideGame) return $"the row isn't a notice ({line.Notice}) or its button doesn't work outside a game ({line.OutsideGame})";
+            UnityEngine.UI.Image band = UI.OptionsWindow.TestNoticeBand(line);
+            GameObject go = UI.OptionsWindow.TestRowObject(line);
+            if (band == null || go == null) return "no notice band";
+            if (band.transform.GetSiblingIndex() != 0) return $"the band is drawn over part of the row (child {band.transform.GetSiblingIndex()})";
+            if (band.color != UI.RowControls.NoticeBandColor) return $"the band's colour is {band.color}, not {UI.RowControls.NoticeBandColor}";
+            if (band.raycastTarget) return "the band takes clicks";
+            if (label == null || label.color != UI.RowControls.NoticeColor) return $"the label's colour is {(label != null ? label.color.ToString() : "(none)")}, not {UI.RowControls.NoticeColor}";
+            Rect row = ((RectTransform)go.transform).rect, b = band.rectTransform.rect;
+            float bx = band.rectTransform.offsetMin.x;
+            if (Mathf.Abs(b.height - row.height) > 0.5f) return $"the band is {b.height:0} high in a row {row.height:0} high";
+            if (bx < -0.5f || bx + b.width > row.width + 0.5f) return $"the band spans {bx:0} to {bx + b.width:0} of a row 0 to {row.width:0}";
+            RectTransform lr = label.rectTransform;
+            UnityEngine.UI.Button button = LineButton(line);
+            RectTransform br = button != null ? (RectTransform)button.transform : null;
+            if (lr.anchoredPosition.x < bx || br == null || br.anchoredPosition.x + br.sizeDelta.x > bx + b.width) return "the band doesn't reach round the label and the button";
+            if (lr.sizeDelta.y > row.height + 0.5f || Mathf.Ceil(label.GetPreferredValues(label.text, lr.sizeDelta.x, 0f).y) + UI.RowControls.NoticePad > row.height + 0.5f)
+                return $"the row ({row.height:0} high) is not as tall as its label needs with the notice's room ({Mathf.Ceil(label.GetPreferredValues(label.text, lr.sizeDelta.x, 0f).y)} + {UI.RowControls.NoticePad})";
+            return null;
         }
     }
 }

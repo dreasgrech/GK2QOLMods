@@ -38,13 +38,22 @@ namespace GK2EventDecorations
                 "By date (Auto) only: the last day of the event as day-month, e.g. 30-11 (it may wrap past the new year, e.g. 20-12 to 06-01). Empty: the game's own dates. Needs the first day too.");
         }
 
-        // Is the event on today, by this mod's settings? (With the mod switched off: by the game's own check.)
+        // Is the event on today, by this mod's settings? (With the mod switched off: by the game's own check.) The game's own
+        // events switch off: no, whatever the settings say (Events.GameSwitchOn).
         internal bool IsOn()
         {
             if (!Plugin.Enabled.Value)
             {
                 return Events.GameDates(this);
             }
+            return Events.GameSwitchOn() && InSeason();
+        }
+
+        // Would the event be on today by this mod's settings alone, the game's events switch left out? Asked for the gate's
+        // dated overload, which in the game is the date check alone (it never asks the switch; Halloween.cs says who asks
+        // it), and by IsOn after the switch.
+        internal bool InSeason()
+        {
             switch (Mode.Value)
             {
                 case EventMode.On:
@@ -55,7 +64,7 @@ namespace GK2EventDecorations
             ParseWindow();
             if (windowStart < 0 || windowEnd < 0)
             {
-                return Events.GameDates(this);
+                return Events.GameSeason(this);
             }
             DateTime now = DateTime.Now;
             int today = now.Month * 100 + now.Day;
@@ -237,9 +246,11 @@ namespace GK2EventDecorations
     // docs/seasonal-events.md), so the mod gives the player no switch for it; it is named once in the log (OtherGates),
     // and support comes with a new version.
     //
-    // The game's own events switch (game 1.014, GameSettings.temporaryEventsEnabled, a row of its Settings window while an
-    // event is on): an event on By date with the game's dates is the game's to decide, its switch included; the mod's
-    // Always, Never and own dates are the mod's word and win over it (the user, 2026-12-18).
+    // The game's own events switch (game 1.014, GameSettings.temporaryEventsEnabled; its Settings window's row "Event
+    // Decorations", shown there only while TemporaryEventDates.IsAnyEventDate()): off, every event is off, every part of
+    // it, whatever the mod's settings say: By date, Always or own dates (the user, 2026-12-19; until 1.1.0 By date
+    // followed it and Always and own dates won over it). The options window says so at the top of every tab, with a
+    // button that switches it back on as the game's row does (OptionsPage.GameSwitchRow).
     internal static class Events
     {
         internal const string HalloweenName = "Halloween";
@@ -279,6 +290,46 @@ namespace GK2EventDecorations
             {
                 Bypass--;
             }
+        }
+
+        // The game's own dates alone for the event today, past our patches: its dated overload, which doesn't ask the switch.
+        internal static bool GameSeason(GameEvent e)
+        {
+            Bypass++;
+            try
+            {
+                DateTime now = DateTime.Now;
+                return e == Christmas ? TemporaryEventDates.IsChristmasEvent(now) : TemporaryEventDates.IsHalloweenEvent(now);
+            }
+            finally
+            {
+                Bypass--;
+            }
+        }
+
+        // The game's own events switch (game 1.014): on, the events show as the mod's settings say; off, none does.
+        internal static bool GameSwitchOn() => TemporaryEventDates.AreEventsEnabled();
+
+        // The options window's button beside the line that says the switch is off: what the game's own row does when it is
+        // set to On (UIGameSettingsWindow, game 1.014): the value, then the game's apply, which saves the game's settings
+        // file and tells the game its events changed (TemporaryEventDates.NotifyEventStateChanged: in a game its refresher
+        // puts the decorations up, the heads and the snow follow).
+        // Safe in the main menu too, where the button works (OptionsPage.GameSwitchRow; read in game 1.014.3, 2026-12-19): the
+        // game's own Settings window opens from its main menu (UIMainMenuWindow.OnGameSettingsButtonClicked) and its row there
+        // makes this same call; the save writes only the settings (PlayerPrefs "settings"); every listener of the change
+        // stands down with no game (TemporaryEventContentRefresher.Refresh returns unless MainGame is InGame with a GameSave;
+        // a zombie drop view and a worker icon redraw only what they show), each in the game's own try; and a save loaded
+        // after reads the setting (WorldData.PrepareForGame -> the conditional content's ShouldLoad -> IsChristmasEvent).
+        internal static void SwitchGameOn()
+        {
+            GameSettings settings = GameSettings.Instance;
+            if (settings.temporaryEventsEnabled)
+            {
+                return;
+            }
+            settings.temporaryEventsEnabled = true;
+            settings.ApplyTemporaryEventsSettings();
+            Plugin.Log.LogInfo("The game's own events setting switched back on from the options window.");
         }
 
         // The names of the events a class of gates has besides Halloween: every public static bool Is<Name>Event method,

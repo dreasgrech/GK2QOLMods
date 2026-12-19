@@ -6,7 +6,8 @@
   "room": {
     "search.placeholder": 14,
     "search.no_match": 34,
-    "search.more": 34
+    "search.more": 34,
+    "game_events_off.line": 110
   },
   "font": {
     "search.placeholder": "tiny_font",

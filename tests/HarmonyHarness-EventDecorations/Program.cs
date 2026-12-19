@@ -8,8 +8,11 @@ using System.Runtime.Serialization; using BepInEx.Configuration; using BepInEx.L
 // For each, the answers the game gets (the gate TemporaryEventDates.IsHalloweenEvent, both overloads: the ghost's scripts;
 // HalloweenConditionalLoadContentPart.ShouldLoad: the decorations at load; HalloweenHeadSkinOverride.Resolve: the head)
 // and the options window's "On today" line are compared with a model of the rules written here, apart from the mod's code:
-//   the event today = mod off: the game's dates; Always: yes; Never: no; By date: own dates if both are valid, else the game's
+//   the event today = mod off: the game's dates; the game's events switch off: no; Always: yes; Never: no; By date: own dates
+//                     if both are valid, else the game's (the switch decides first since 2026-12-19: until 1.1.0 Always and own
+//                     dates won over it)
 //   a part         = mod off: the game's dates; part Never: no; With Halloween: the event today (a part has no "Always": taken out 2026-11-18)
+//   the dated gate = the same by the mod's settings, the switch left out (as the game's own dated overload leaves it out)
 // The table runs three times: with the game's own date check as it is today (read before anything is patched), then forced
 // to "Halloween" and to "not Halloween" (a prefix on its private IsMonthDayInInclusiveRange), so both directions of every
 // rule are exercised on any date: a setting forcing a part on out of season, and one taking it off in season. The force
@@ -83,6 +86,20 @@ class P
         var head = (ConfigEntryBase)T("Halloween").GetField("ZombieHead", BF).GetValue(null);
         var bypass = T("Events").GetField("Bypass", BF);
         var today = T("OptionsPage").GetMethod("Today", BF);
+        // the game's switch in the options window (2026-12-19): the line at the top of every tab, a button row shown only while
+        // the switch is off, and Status saying so while the mod runs; the mod's status set as a start that went well sets it
+        plugin.GetField("Status", BF).SetValue(null, "Active");
+        plugin.GetField("statusWord", BF).SetValue(null, T("EdWords").GetField("StatusActive", BF).GetValue(null));
+        var statusShown = plugin.GetMethod("StatusShown", BF);
+        var switchRowShown = T("OptionsPage").GetMethod("GameSwitchOff", BF);
+        void SwitchLines(string at, bool ge, bool en)
+        {
+            bool shown = (bool)switchRowShown.Invoke(null, null);
+            Check(shown == !ge, $"{at} the line about the game's events setting at the top of the tabs: {(shown ? "shown" : "not shown")}, expected {(!ge ? "shown" : "not shown")}");
+            string status = (string)statusShown.Invoke(null, null);
+            string want = !en ? "Off: \"Mod enabled\" is unchecked" : ge ? "Active" : "Active, but the game's own events setting is off: no event shows";
+            Check(status == want, $"{at} Status \"{status}\", expected \"{want}\"");
+        }
         // Christmas (game 1.014), bound as the plugin binds it; on Never while the Halloween table runs
         T("Christmas").GetMethod("Bind", BF).Invoke(null, new object[] { cfg });
         object cev = T("Events").GetField("Christmas", BF).GetValue(null);
@@ -148,7 +165,8 @@ class P
         {
             forceGame = forced;
             gameEvents = ge;
-            bool gameToday = ge && (forced ?? realToday); // the game's own answer: its switch, then its dates
+            bool gameSeason = forced ?? realToday; // the game's own dates alone (its dated overload, which never asks the switch)
+            bool gameToday = ge && gameSeason; // the game's own answer: its switch, then its dates
             combinations++;
             enabled.Value = en;
             mode.BoxedValue = Enum.Parse(modeT, m);
@@ -161,8 +179,10 @@ class P
             string at = $"[game's events {(ge ? "on" : "off")}, game's dates {(forced == null ? "today" : forced.Value ? "forced in season" : "forced out of season")}, mod {(en ? "on" : "off")}, mode {m}, dates {d.Name}, decorations {dv}, ghost {gv}, head {hv}]";
 
             // the model
-            bool evToday = !en ? gameToday : m == "On" ? true : m == "Off" ? false : d.Valid ? d.In : gameToday;
+            bool evSeason = m == "On" ? true : m == "Off" ? false : d.Valid ? d.In : gameSeason; // by the mod's settings alone
+            bool evToday = !en ? gameToday : ge && evSeason; // the game's switch off: no event, whatever the settings say
             bool Piece(string v) => !en ? gameToday : v == "Off" ? false : evToday;
+            bool PieceSeason(string v) => v != "Off" && evSeason; // the dated gate's: the mod's settings without the switch
 
             // what the game gets; the gate through reflection: Main was compiled before the patches, and the JIT inlines the
             // tiny gate into it (a direct call here never reached the patch: 288 false failures, 2026-11-15)
@@ -173,9 +193,10 @@ class P
             Check((int)bypass.GetValue(null) == 0, at + " ShouldLoad left Events.Bypass raised");
             Check(gate == Piece(gv), $"{at} gate (the ghost's scripts) = {gate}, expected {Piece(gv)}");
             // the dated gate is the game's pure date check (it never asks the events switch; the plain one does): where the mod
-            // leaves the ghost to the game, it answers by the date alone
+            // leaves the ghost to the game, it answers by the date alone; else by the mod's settings, the switch left out too
+            // (the game's Settings row for the switch and its refresher's end of the ghost's night ask it so)
             bool ghostToGame = !en || (gv == "Event" && m == "Auto" && !d.Valid);
-            bool gateDateWant = ghostToGame ? (forced ?? realToday) : Piece(gv);
+            bool gateDateWant = ghostToGame ? gameSeason : PieceSeason(gv);
             Check(gateDate == gateDateWant, $"{at} gate(DateTime) = {gateDate}, expected {gateDateWant}");
             Check(load == Piece(dv), $"{at} decorations at load (ShouldLoad) = {load}, expected {Piece(dv)}");
             // the head: Halloween's table asked exactly when the zombie head part says so (mod off: the game's dates). Christmas
@@ -199,7 +220,9 @@ class P
             Check(line.StartsWith("Halloween: off") == nothing, $"{at} On today \"{line}\": \"off\" expected {nothing}");
             bool datesNote = en && m == "Auto" && (d.Name == "first day only" || d.Name == "not a date");
             Check(line.Contains("don't count") == datesNote, $"{at} On today \"{line}\": the own-dates note expected {datesNote}");
-            Check(whole.EndsWith("(the game's own dates)") == !en, $"{at} On today \"{whole}\": \"(the game's own dates)\" expected {!en}");
+            Check(whole.EndsWith("(the game's own dates)") == (!en && ge), $"{at} On today \"{whole}\": \"(the game's own dates)\" expected {!en && ge}");
+            Check(whole.EndsWith("(the game's own events setting is off)") == !ge, $"{at} On today \"{whole}\": \"(the game's own events setting is off)\" expected {!ge}");
+            SwitchLines(at, ge, en);
         }
 
         // Christmas's table (game 1.014), the same way: Mod enabled x Christmas's mode x own dates x its three parts, Halloween
@@ -219,7 +242,8 @@ class P
         {
             forceGame = forced;
             gameEvents = ge;
-            bool gameToday = ge && (forced ?? realChristmas), halloweenGame = ge && (forced ?? realToday);
+            bool gameSeason = forced ?? realChristmas; // the game's own dates alone
+            bool gameToday = ge && gameSeason, halloweenGame = ge && (forced ?? realToday);
             combinations++;
             enabled.Value = en;
             mode.BoxedValue = Enum.Parse(modeT, "Off");
@@ -231,8 +255,10 @@ class P
             cSnow.BoxedValue = Enum.Parse(pieceT, sv);
             string at = $"[Christmas; game's events {(ge ? "on" : "off")}, game's dates {(forced == null ? "today" : forced.Value ? "forced in season" : "forced out of season")}, mod {(en ? "on" : "off")}, mode {m}, dates {d.Name}, decorations {dv}, hats {hv}, snow {sv}]";
 
-            bool evToday = !en ? gameToday : m == "On" ? true : m == "Off" ? false : d.Valid ? d.In : gameToday;
+            bool evSeason = m == "On" ? true : m == "Off" ? false : d.Valid ? d.In : gameSeason;
+            bool evToday = !en ? gameToday : ge && evSeason;
             bool Piece(string v) => !en ? gameToday : v == "Off" ? false : evToday;
+            bool PieceSeason(string v) => v != "Off" && evSeason;
 
             bool gate = (bool)cGateNoDate.Invoke(null, null);
             bool gateDate = (bool)cGateWithDate.Invoke(null, new object[] { DateTime.Now });
@@ -240,7 +266,7 @@ class P
             Check((int)bypass.GetValue(null) == 0, at + " a gate or ShouldLoad left Events.Bypass raised");
             Check(gate == Piece(sv), $"{at} gate (the snow's scripts) = {gate}, expected {Piece(sv)}");
             bool snowToGame = !en || (sv == "Event" && m == "Auto" && !d.Valid);
-            bool gateDateWant = snowToGame ? (forced ?? realChristmas) : Piece(sv);
+            bool gateDateWant = snowToGame ? gameSeason : PieceSeason(sv);
             Check(gateDate == gateDateWant, $"{at} gate(DateTime) = {gateDate}, expected {gateDateWant}");
             Check(load == Piece(dv), $"{at} decorations at load (ShouldLoad) = {load}, expected {Piece(dv)}");
             // the head: the mod on, Christmas's table exactly by the hats part (Halloween on Never); the mod off, the game's
@@ -260,6 +286,9 @@ class P
             Check(line.StartsWith("Christmas: off") == nothing, $"{at} On today \"{whole}\": \"off\" expected {nothing}");
             bool datesNote = en && m == "Auto" && (d.Name == "first day only" || d.Name == "not a date");
             Check(line.Contains("don't count") == datesNote, $"{at} On today \"{whole}\": Christmas's own-dates note expected {datesNote}");
+            Check(whole.EndsWith("(the game's own dates)") == (!en && ge), $"{at} On today \"{whole}\": \"(the game's own dates)\" expected {!en && ge}");
+            Check(whole.EndsWith("(the game's own events setting is off)") == !ge, $"{at} On today \"{whole}\": \"(the game's own events setting is off)\" expected {!ge}");
+            SwitchLines(at, ge, en);
         }
 
         h.UnpatchSelf();

@@ -30,12 +30,14 @@ namespace GK2QOLMods.Tests
     // when a refresh changes the value's lines, the rows are placed again. So "On today" and Status are measured as
     // the window shows them: each case put into the row itself (its value read from the case for the while), the
     // window refreshed, the value's drawn text inside its box, its box inside its row, and every row of the tab under
-    // the one before; the row's own value back after, and its height with it.
+    // the one before; the row's own value back after, and its height with it. The line about the game's events switch at
+    // the top of each tab is the library's notice row (a warm band round its label and button, 8 px taller than its label
+    // needs): measured with the rest, and its band looked at in every language and tab (EdWindowTests.Notice).
     internal static class EdLayoutTests
     {
         internal const string SheetFile = "GK2-ed-text-room.tsv";
         private static readonly string[] Tabs = { "General", "Halloween", "Christmas" };
-        private static readonly int[] RowsWanted = { 3, 29, 29 };   // the page as it is (EdWindowTests.ThePage lists its rows)
+        private static readonly int[] RowsWanted = { 4, 30, 30 };   // the page as it is (EdWindowTests.ThePage lists its rows), with the game's events switch off: each tab's line about it
         private const float Slack = 0.5f;                            // a drawn text may reach this far past its box (TMP's rounding)
         private static readonly TextRoom.Sheet sheet = new TextRoom.Sheet();
 
@@ -44,8 +46,8 @@ namespace GK2QOLMods.Tests
         {
             internal readonly List<string> Window = new List<string>(), OneLine = new List<string>(), Wrapped = new List<string>(),
                 Drawn = new List<string>(), Descriptions = new List<string>(), Choices = new List<string>(), Today = new List<string>(),
-                Status = new List<string>(), StatusStart = new List<string>(), Glyphs = new List<string>();
-            internal int Texts, DescriptionCount, ChoiceWords, TodayCases, StatusCases;
+                Status = new List<string>(), StatusStart = new List<string>(), Glyphs = new List<string>(), Notice = new List<string>();
+            internal int Texts, DescriptionCount, ChoiceWords, TodayCases, StatusCases, Notices;
 
             internal static void Add(List<string> to, string line)
             {
@@ -192,7 +194,7 @@ namespace GK2QOLMods.Tests
                 if (!page.InOptions(r) || (r.ShownSection ?? r.Section) != tab || r.RowKind == UI.SettingsPage.RowKind.Note) continue;
                 if (r.Visible != null && !r.Visible()) continue;
                 list.Add((r.Label, UI.OptionsWindow.DescriptionOf(r, true, false, false)));
-                if (r.Enabled != null || r.RowKind == UI.SettingsPage.RowKind.Button) list.Add((r.Label + " (greyed)", UI.OptionsWindow.DescriptionOf(r, false, false, false)));
+                if (r.Enabled != null || UI.OptionsWindow.NeedsGame(r)) list.Add((r.Label + " (greyed)", UI.OptionsWindow.DescriptionOf(r, false, false, false)));
                 if (r.RowKind == UI.SettingsPage.RowKind.Key)
                 {
                     list.Add((r.Label + " (gamepad)", UI.OptionsWindow.DescriptionOf(r, true, false, true)));
@@ -206,7 +208,8 @@ namespace GK2QOLMods.Tests
         // is taken off meanwhile (nothing goes up in the world) and every setting changed is put back before any frame
         // passes, the season left to the calendar again, the ear put back.
         // Status: as it runs (Active), switched off, and the sentences of a start that went wrong (a game update, a
-        // failed patch), with a number where they take one.
+        // failed patch), with a number where they take one. Each also with the game's own events switch off (the run measures
+        // the window with it off, for the line at the top of the tabs: on for the other cases, then off again).
         private static void InfoCases(List<(string Name, string Text)> today, List<(string Name, string Text)> status, List<(string Name, string Text)> statusStart, List<string> notes)
         {
             var kept = new List<(ConfigEntryBase Entry, object Value)>();
@@ -215,9 +218,11 @@ namespace GK2QOLMods.Tests
                 kept.Add((e, e.BoxedValue));
                 e.BoxedValue = v;
             }
+            bool switchWas = EdRun.GameEventsOn;
             EdRun.Detach();
             try
             {
+                EdRun.GameEventsOn = true; // the mod's ear off: only the words are read, nothing in the world follows
                 today.Add(("as a test starts (both events on Never)", ED.OptionsPage.Today()));
                 status.Add(("the mod on", ED.Plugin.StatusShown()));
                 Set(ED.Events.Halloween.Mode, ED.EventMode.On);
@@ -251,10 +256,17 @@ namespace GK2QOLMods.Tests
                     today.Add(("the mod switched off, at today's dates", ED.OptionsPage.Today()));
                 }
                 status.Add(("the mod switched off", ED.Plugin.StatusShown()));
+                // the game's own events switch off: every event off, said after the line; Status says it while the mod runs
+                EdRun.GameEventsOn = false;
+                today.Add(("the game's events switch off, the mod switched off", ED.OptionsPage.Today()));
+                Set(ED.Plugin.Enabled, true);
+                today.Add(("the game's events switch off, every part of both events on", ED.OptionsPage.Today()));
+                status.Add(("the mod on, the game's events switch off", ED.Plugin.StatusShown()));
             }
             finally
             {
                 for (int i = kept.Count - 1; i >= 0; i--) kept[i].Entry.BoxedValue = kept[i].Value;
+                EdRun.GameEventsOn = switchWas;
                 EdRun.Season(null);
                 EdRun.Attach();
             }
@@ -314,6 +326,9 @@ namespace GK2QOLMods.Tests
             yield return EdWindowTests.Free();
             if (!EdWindowTests.Clear) yield break;
             EdRun.Arrange();
+            // the game's own events switch off (as its row turns it; nothing shows with every event on Never anyway): each tab then
+            // has the line about it at its top, with its button, measured with the rest; EdRun.Arrange turns it on again after
+            EdRun.SwitchGame(false);
             string languageWas = gs.language, overrideWas = UI.Texts.LanguageOverride, path = Path.Combine(Paths.BepInExRootPath, SheetFile), written = null;
             bool? testWas = UI.Texts.TestForced;
             var f = new Found();
@@ -358,6 +373,18 @@ namespace GK2QOLMods.Tests
                         if (UI.OptionsWindow.TestRowCount != RowsWanted[k]) Found.Add(f.Window, $"{where}: {UI.OptionsWindow.TestRowCount} rows, not {RowsWanted[k]}");
                         string outside = UI.OptionsWindow.TestOutside();
                         if (outside != null) Found.Add(f.Window, $"{where}: {outside}");
+                        // the line about the game's events switch, the library's notice row: its band round its label and button and as tall
+                        // as the row, the row as tall as the label needs in this language with the notice's room (EdWindowTests.Notice)
+                        UI.SettingsPage.Row line = null;
+                        foreach (UI.SettingsPage.Row r in UI.OptionsWindow.TestRows())
+                        {
+                            if (r.RowKind == UI.SettingsPage.RowKind.Button && r.LabelWord == ED.EdWords.GameSwitchOff) { line = r; break; }
+                        }
+                        GameObject lineGo = line != null ? UI.OptionsWindow.TestRowObject(line) : null;
+                        Transform lineLabel = lineGo != null ? lineGo.transform.Find(UI.UiOwner.NamePrefix + "options label") : null;
+                        string notice = line == null ? "no line about the game's events switch" : EdWindowTests.Notice(line, lineLabel != null ? lineLabel.GetComponent<TextMeshProUGUI>() : null);
+                        if (notice != null) Found.Add(f.Notice, $"{where}: {notice}");
+                        else f.Notices++;
                         Transform root = UI.OptionsWindow.TestRoot;
                         List<UI.SettingsPage.Row> shown = UI.OptionsWindow.TestRows();
 
@@ -482,7 +509,7 @@ namespace GK2QOLMods.Tests
             foreach (string n in notes) Test.Info(n);
 
             Test.Check(f.Window.Count == 0 && languages == ids.Count,
-                $"in {languages} of the game's {ids.Count} languages ({string.Join(", ", ids)}) the window opened, fit its canvas, had its 3 tabs and their 3, 29 and 29 rows, every row inside its column, the Defaults question{EdWorld.Some(f.Window, 8)}");
+                $"in {languages} of the game's {ids.Count} languages ({string.Join(", ", ids)}) the window opened, fit its canvas, had its 3 tabs and their 4, 30 and 30 rows (the line about the game's events switch at the top of each), every row inside its column, the Defaults question{EdWorld.Some(f.Window, 8)}");
             Test.Check(f.OneLine.Count == 0, $"every one-line text fits its box at its smallest size (window, tabs, rows, the Defaults question; {f.Texts} texts measured in all){EdWorld.Some(f.OneLine, 8)}");
             Test.Check(f.Wrapped.Count == 0, $"every wrapped text fits its box's height (a row's label, the Defaults question){EdWorld.Some(f.Wrapped, 8)}");
             Test.Check(f.Drawn.Count == 0, $"every text is drawn inside its box (TMP's bounds of the drawn text, {Slack} px allowed){EdWorld.Some(f.Drawn, 8)}");
@@ -493,6 +520,7 @@ namespace GK2QOLMods.Tests
             // a check like the others since the rows grow to their value (2026-12-19; a warning before, for the overflow known then)
             Test.Check(f.StatusStart.Count == 0, $"Status after a start that went wrong (a game update, a failed patch: shown only then) shown in its row fits its value box, the rows stacked{EdWorld.Some(f.StatusStart, 8)}");
             Test.Check(f.Glyphs.Count == 0, $"every character of every text measured has a glyph in the font it is drawn in, in every language{EdWorld.Some(f.Glyphs, 8)}");
+            Test.Check(f.Notice.Count == 0 && f.Notices == languages * Tabs.Length, $"the line about the game's events switch drawn as the library's notice in every language and tab ({f.Notices} of {languages * Tabs.Length}): its band behind the row in the notice colour, as tall as the row, round its label and button, inside the column, the label in the notice colour, the row as tall as the label needs with the notice's room{EdWorld.Some(f.Notice, 8)}");
 
             if (written != null) Test.Warn($"the measures could not be written to {path}: {written}");
             else Test.Info($"{sheet.Lines} lines measured in {languages} languages: {path}; the game's language back to {languageWas}");

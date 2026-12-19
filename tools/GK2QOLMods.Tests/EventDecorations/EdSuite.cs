@@ -37,6 +37,8 @@ namespace GK2QOLMods.Tests
             s.AddHold("the mod's log, listened to", EdRun.BeginListen, EdRun.EndListen);
             s.AddHold("the player's settings", EdRun.HoldSettings, EdRun.GiveSettingsBack);
             s.AddHold("the game's own dates, which the tests can turn", EdRun.BeginSeason, EdRun.EndSeason);
+            // the game's settings file: a save of it skipped while a test holds it (the options window's button saves as the game's row does)
+            s.AddHold("the game's settings file, never written by a test", EdRun.BeginGameSettingsFile, EdRun.EndGameSettingsFile);
             s.AddHold("the language of the mod's windows", EdHolds.KeepLanguage, EdHolds.LanguageBack);
             // the game's own language (the layout test and the window's pictures switch it, unsaved, for its fonts)
             s.AddHold("the game's language", EdGameLanguage.Keep, EdGameLanguage.Back);
@@ -84,7 +86,7 @@ namespace GK2QOLMods.Tests
             s.Add(World, "up and down many times over leaves nothing behind", EdWorldTests.ManyTimes);
             s.Add(World, "what was switched stays so while the game runs on (seven seconds)", EdWorldTests.Stays);
             s.Add(World, "Christmas's decorations: up and down by the setting, each area, kind, Santa's shadow, glow and blocking switch", EdChristmasTests.World);
-            s.Add(World, "the game's own events switch (game 1.014) against the mod: By date follows it, Always and Never win over it", EdChristmasTests.GameSwitch);
+            s.Add(World, "the game's own events switch (game 1.014) off: nothing of any event shows, By date, Always or the player's own dates; on: as the settings say", EdChristmasTests.GameSwitch);
 
             s.Add(Ghost, "the ghost's script and its two rows in the balance hear what the Ghost setting says", EdGhostTests.Told);
             s.Add(Ghost, "told to start its evening, the ghost goes out only when the mod says Halloween, and its next step without takes it home", EdGhostTests.Walks);
@@ -98,6 +100,7 @@ namespace GK2QOLMods.Tests
             s.Add(Window, "Defaults sets the Halloween tab back, after asking", EdWindowTests.Defaults);
             s.Add(Window, "\"On today\" and Status say what is so", EdWindowTests.Lines);
             s.Add(Window, "the date boxes take digits and the dash, and refuse what is no day of the year", EdWindowTests.DateBoxes);
+            s.Add(Window, "the game's events switch off: a notice line and a button at the top of every tab, only then; the button works outside a game too (the main menu, as the window's rules take it there) and turns the switch on as the game's row does (its settings file held), and the decorations come back", EdWindowTests.GameSwitchLine);
 
             s.Add(Languages, "every shipped language is found and read without a complaint, with a current line for every word", EdLanguageTests.Files);
             s.Add(Languages, "in every language each row has its text and the sentences are translated", EdLanguageTests.Words);
@@ -153,6 +156,7 @@ namespace GK2QOLMods.Tests
         internal static void CloseWindow()
         {
             EdLayoutTests.PutBackValue(); // an info row the layout test shows its cases in: its own value again
+            UI.OptionsWindow.TestOutsideGame = false; // the window's rules as outside a game (GameSwitchLine): back to the owner's own check
             if (UI.OptionsWindow.IsOpen) UI.OptionsWindow.TestClose(back: true);
         }
 
@@ -166,11 +170,13 @@ namespace GK2QOLMods.Tests
             yield return null;
         }
 
-        // Between tests, also after one that threw: no expectation, no window and no deaf mod carried into the next.
+        // Between tests, also after one that threw: no expectation, no window, no deaf mod and no held settings file of the
+        // game's carried into the next.
         internal static IEnumerator Between()
         {
             EdRun.ForgetExpectations();
             EdRun.Attach();
+            EdRun.LetGameSettingsFileGo();
             CloseWindow();
             yield break;
         }

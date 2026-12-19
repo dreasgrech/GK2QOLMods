@@ -5,7 +5,9 @@ namespace GK2EventDecorations
     // The mod's own words (the window code's Word: a key in the mod's Languages\<id>.csv and its English, looked up
     // when drawn, in the game's language): what the options window's two lines say, "On today" and Status. Their
     // values are made in code (OptionsPage.Today, Plugin.StatusShown), so they are no row's label or description and
-    // were English in every language until 2026-11-18. Listed for the translators' template through UiOwner.OwnWords
+    // were English in every language until 2026-11-18. Also the line at the top of every tab while the game's own
+    // events setting is off: one word for the three tabs' rows (their label, SettingsPage.LastRowSays), so the three
+    // read the same in every language. Listed for the translators' template through UiOwner.OwnWords
     // (Plugin.BindConfig); keys stay as they are once released (a translation is found by its key).
     // The names inside the lines are not words of their own but the window's: the event's name is its tab's
     // (section.halloween), "Mod enabled" the switch's label (Enabled.label), so a line always names a thing as the
@@ -38,10 +40,18 @@ namespace GK2EventDecorations
             "a remark shown in brackets after the \"On today\" line (the brackets are added around it: use none inside it): the player typed only one of the two dates, or the settings file holds something that is not a date; 24-10 is an example of the form (day-month: 24 October) and stays as it is");
         internal static readonly Word TodayGameDates = new Word("today.game_dates", "{0} (the game's own dates)",
             "the \"On today\" line while the mod is switched off: what shows is decided by the game's own dates; {0}: the line so far");
+        internal static readonly Word TodayGameSwitchOff = new Word("today.game_events_off", "{0} (the game's own events setting is off)",
+            "the \"On today\" line while the game's own events setting is off (its Settings window's row \"Event Decorations\"): then no event shows, whatever this mod's settings say; {0}: the line so far, every event in it \"off\"");
+
+        // ---- the line at the top of every tab while the game's own events setting is off (a button row's label)
+        internal static readonly Word GameSwitchOff = new Word("game_events_off.line", "The game's own events setting is off: no event decorations are shown.",
+            "a line at the top of every tab of the options window, shown only while the game's own events setting is off (its Settings window's row \"Event Decorations\"); a button beside it switches that setting back on. \"event decorations\" here: everything this mod shows for an event (decorations, ghost, zombie head, Santa hats, snow)");
 
         // ---- Status
         internal static readonly Word StatusActive = new Word("status.active", "Active",
             "the Status line: the mod is running");
+        internal static readonly Word StatusActiveGameSwitchOff = new Word("status.active_game_events_off", "Active, but the game's own events setting is off: no event shows",
+            "the Status line: the mod is running, but the game's own events setting (its Settings window's row \"Event Decorations\") is off, so no event shows, whatever this mod's settings say");
         internal static readonly Word StatusOff = new Word("status.off", "Off: \"{0}\" is unchecked",
             "the Status line while the player has switched the mod off; {0}: the switch's name, already translated (Mod enabled)");
         internal static readonly Word StatusNotStarted = new Word("status.not_started", "not started",
@@ -65,7 +75,8 @@ namespace GK2EventDecorations
         internal static readonly List<Word> All = new List<Word>
         {
             TodayEvent, TodayOff, TodayDecorations, TodayGhost, TodayZombieHead, TodaySantaHats, TodaySnow, TodayTwoEvents, TodayAnd, TodayNote, TodayDatesDontCount, TodayGameDates,
-            StatusActive, StatusOff, StatusNotStarted, StatusCheckFailed, StatusMissing, StatusChangedStop, StatusChangedRun, StatusPatchFailed
+            TodayGameSwitchOff, GameSwitchOff,
+            StatusActive, StatusActiveGameSwitchOff, StatusOff, StatusNotStarted, StatusCheckFailed, StatusMissing, StatusChangedStop, StatusChangedRun, StatusPatchFailed
         };
     }
 }

@@ -33,7 +33,9 @@ namespace GK2EventDecorations
 
         internal static void Declare(SettingsPage page)
         {
-            // General: the one switch, then two lines saying what the mod is doing and what shows today
+            // General: the line about the game's own events setting (only while it is off), the one switch, then two lines
+            // saying what the mod is doing and what shows today
+            GameSwitchRow(page, "General");
             page.Toggle("General", "Enabled", true, "Mod enabled", Plugin.Enabled.Description.Description);
             page.Status("General", "Status", "Whether the mod is running. After a game update that changed the game code it relies on, it says so here and stays off until an updated version.");
             page.Info("General", "On today", Today, "What of each event shows today, with the settings as they are now.");
@@ -125,9 +127,38 @@ namespace GK2EventDecorations
             page.EnableWhen(s, "BlockTheWay", decorationsCanShow);
         }
 
+        // The line at the top of a tab while the game's own events setting is off (game 1.014; the game's Settings row "Event
+        // Decorations"): then no event shows, whatever the mod's settings say (Events), and the line says so, with a button
+        // beside it that switches the setting back on as the game's row does (Events.SwitchGameOn). The game shows its row
+        // only while an event is on by its dates, so outside them the player had no way back but this. A button row of the
+        // window library (its label the line, as one word of the mod's for every tab: EdWords.GameSwitchOff), shown only
+        // while the setting is off: the window asks twice a second and takes it away or brings it back when that changes,
+        // from the game's own row or from this button. A notice row (the user, 2026-12-19: it must stand out): a warm band
+        // across the column, the line in the warm colour (the library's Button notice:). Its button works in the main menu
+        // too (outsideGame:; the library greys every other button outside a game): the game's own Settings window, open
+        // there, switches the same setting with the same call, and the game reads it when a save loads (Events.SwitchGameOn).
+        private static void GameSwitchRow(SettingsPage page, string section)
+        {
+            // the row's own label is a short fixed name: the translation keys of its description and button word are made from it
+            // (button.game_events_setting.*), so a later rewording of the line (its word) leaves them as they are; the line drawn
+            // is the word
+            page.Button(section, GameSwitchRowName,
+                "The game's own setting \"Event Decorations\" (in its Settings window, shown there only while an event is on) is off, so " +
+                "no event shows: no decorations, ghost, zombie head, Santa hats or snow, whatever is set here. The button switches it " +
+                "back on, as that row does.",
+                Events.SwitchGameOn, "Turn it back on", visible: GameSwitchOff, notice: true, outsideGame: true);
+            page.LastRowSays(EdWords.GameSwitchOff);
+        }
+
+        internal static bool GameSwitchOff() => !Events.GameSwitchOn();
+
+        // The line's rows' own label (their keys; tests find them by it): never shown, the word is.
+        internal const string GameSwitchRowName = "Game events setting";
+
         // An event's mode and its own dates; the dates only count with the mode on Auto, so greyed otherwise.
         private static void EventRows(SettingsPage page, GameEvent e, string label)
         {
+            GameSwitchRow(page, e.Name);
             page.Choice(e.Name, "Mode", EventMode.Auto, label, e.Mode.Description.Description, labels: ModeLabels);
             // A date box takes digits and the dash, five characters ("24-10"), and what isn't a day of the year when the
             // typing ends is refused: the box says again what it held (the user typed "11-1A" into 1.0.0's free text box
@@ -140,7 +171,8 @@ namespace GK2EventDecorations
         }
 
         // The "On today" line: what of Halloween shows today, e.g. "Halloween: decorations, ghost, zombie head" or
-        // "Halloween: off"; with the mod off, the game's own answer, said as such. In the game's language: its words are
+        // "Halloween: off"; with the mod off, the game's own answer, said as such; with the game's own events setting off,
+        // every event off and that said after it. In the game's language: its words are
         // the mod's own (EdWords), and the event's name in it the window's (its tab's), so the line names it as the tab
         // beside it does.
         internal static string Today()
@@ -159,6 +191,12 @@ namespace GK2EventDecorations
                      Part(mod ? Christmas.PieceOn(Christmas.SantaHats) : cToday, EdWords.TodaySantaHats),
                      Part(mod ? Christmas.PieceOn(Christmas.Snow) : cToday, EdWords.TodaySnow)));
             string s = EdWords.TodayTwoEvents.Format(halloween, christmas);
+            // the game's own events setting off: every event off (each part says "off" above), and the line says why, with the
+            // mod on or off (the setting decides before the mod's settings or the game's dates)
+            if (!Events.GameSwitchOn())
+            {
+                return EdWords.TodayGameSwitchOff.Format(s);
+            }
             return mod ? s : EdWords.TodayGameDates.Format(s);
         }
 

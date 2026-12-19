@@ -52,12 +52,17 @@ namespace GK2QOLMods.Tests
             bool ghostWasOut = foundGhostAtHome && g != null && (!g.AtHome || g.Busy);
             if (ghostWasOut) EdGhostTests.SendHome(g); // before the settings: its step home asks the mod, set to "no Halloween" for it
             yield return Test.Frames(2);
+            // the game's own events switch first, as the player had it (the world is matched below with it, and the game
+            // told: Decorations.OnSettingChanged ends in the game's notice)
+            bool switchWas = EdRun.GameEventsOn;
+            EdRun.GameEventsOn = EdRun.GameEventsFound;
             int putBack = EdRun.PutBack();
             ED.Decorations.OnSettingChanged(null, System.EventArgs.Empty);
             yield return Test.Frames(3);
 
             List<string> changed = EdRun.Changed();
             Test.Check(changed.Count == 0, $"every setting is what the player had ({putBack} put back after the last test){EdWorld.Some(changed)}");
+            Test.Check(EdRun.GameEventsOn == EdRun.GameEventsFound, $"the game's own events switch is {(EdRun.GameEventsOn ? "on" : "off")}, as the run found it{(switchWas == EdRun.GameEventsFound ? "" : " (put back after the last test)")}");
             Test.Check(!EdRun.FileWritten(), "the cfg file wasn't written during the run: a run that dies half-way leaves the player's file as it was");
             bool up = EdWorld.Up;
             string off = string.Join("|", EdWorld.Off(EdWorld.Look()));
