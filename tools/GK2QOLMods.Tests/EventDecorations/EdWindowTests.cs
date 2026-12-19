@@ -680,11 +680,25 @@ namespace GK2QOLMods.Tests
                 // through the rules there: OptionsWindow.PressRow asks Usable); the game itself is loaded, so its refresher
                 // puts the decorations back
                 int version = TemporaryEventDates.StateVersion, mark = EdRun.Mark;
+                // The game's own Settings window, when one exists: its events row shown as the game left it, "Off" (the
+                // game reads the setting into that row only when the window is made: the user saw "Off" after the button,
+                // 2026-12-19); after the press it must show "On".
+                UIGameSettingsWindow[] gameWindows = UnityEngine.Object.FindObjectsByType<UIGameSettingsWindow>(UnityEngine.FindObjectsInactive.Include, UnityEngine.FindObjectsSortMode.None);
+                UISwitchButton gameRow = gameWindows.Length > 0 ? HarmonyLib.Traverse.Create(gameWindows[0]).Field("temporaryEventsButton").GetValue<UISwitchButton>() : null;
+                if (gameRow != null) gameRow.UpdateField(0, false);
                 UnityEngine.UI.Button button = LineButton(LineRow());
                 bool pressed = button != null;
                 if (pressed) button.onClick.Invoke();
                 UI.OptionsWindow.TestOutsideGame = false;
                 yield return Test.Frames(3);
+                if (gameRow != null)
+                {
+                    Test.Check(gameRow.CurrentFieldIndex == 1, $"the game's own Settings window shows its events row as the setting is after the press: {(gameRow.CurrentFieldIndex == 1 ? "On" : "still Off")} (index {gameRow.CurrentFieldIndex})");
+                }
+                else
+                {
+                    Test.Info("no game Settings window exists in this session: its events row after the press is not looked at here (UIGameSettingsWindow_Open_Patch shows it as the setting is when it opens; the start test checks that patch)");
+                }
                 bool up = EdChristmasTests.Content(out _) != null;
                 Test.Check(pressed && EdRun.GameEventsOn && EdRun.SavesHeld == 1 && TemporaryEventDates.StateVersion == version + 1 && up
                     && EdRun.Count("switched back on from the options window", mark) == 1,

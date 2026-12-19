@@ -270,6 +270,13 @@ while off, live; the button pressed in the window: switch on, the game's setting
 suite hold that skips `SaveSystem.SaveGameSettings`, decorations back), `Lines` and `EdLayoutTests` with the switch off
 (4, 30 and 30 rows); `EdRun.GiveSettingsBack` puts the game's switch back before the world is matched. Run in
 game 2026-12-19 with the change below (the suite green, above).
+Development, the rehearsal of 2026-12-19: the game sets its Settings window's events row once, when the window is
+made (`UIGameSettingsWindow.Init`), and never reads the setting again, so after "Turn it back on" the row still read
+"Off" (the user, in rehearsal 1). `Events.ShowGameRow` sets it from the setting (`UISwitchButton.UpdateField`, callback
+not fired) at the press when the game's window exists, and a postfix on `UIGameSettingsWindow.Open` does it at every
+opening (`UIGameSettingsWindow_Open_Patch`); `EdWindowTests.GameSwitchLine` checks the row reads On after the press,
+the start test checks the patch.
+
 
 Development (2026-12-19, the same day): the line is the window library's new notice row and its button works outside a
 game (the library after `024c41c`: `page.Button(..., notice: true, outsideGame: true)`; a band behind the row in the library's

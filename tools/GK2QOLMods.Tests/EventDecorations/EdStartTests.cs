@@ -69,6 +69,7 @@ namespace GK2QOLMods.Tests
             Carries(AccessTools.Method(typeof(TemporaryEventDates), nameof(TemporaryEventDates.IsChristmasEvent), new[] { typeof(DateTime) }), "TemporaryEventDates.IsChristmasEvent(DateTime)", 1, 0, 0);
             Carries(AccessTools.Method(typeof(ChristmasConditionalLoadContentPart), nameof(ChristmasConditionalLoadContentPart.ShouldLoad)), "ChristmasConditionalLoadContentPart.ShouldLoad (the Christmas decorations)", 1, 0, 1);
             Carries(AccessTools.Method(typeof(WorldData), nameof(WorldData.AddMissingConditionalContent)), "WorldData.AddMissingConditionalContent (the areas and kinds at a load)", 0, 1, 0);
+            Carries(AccessTools.Method(typeof(UIGameSettingsWindow), nameof(UIGameSettingsWindow.Open), new[] { typeof(LazyBearTechnology.LazyWidgetDataBase) }), "UIGameSettingsWindow.Open (its events row shown as the setting is)", 0, 1, 0);
             yield return null;
 
             // every patch class of the mod is on a game method, and nothing of the mod's is on a method it has no class for

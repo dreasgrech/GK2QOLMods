@@ -37,6 +37,7 @@ namespace GK2EventDecorations
             typeof(TemporaryEventDates_IsChristmasEventDate_Patch),
             typeof(ChristmasConditionalLoadContentPart_ShouldLoad_Patch),
             typeof(WorldData_AddMissingConditionalContent_Patch),
+            typeof(UIGameSettingsWindow_Open_Patch), // the game's events row shown as the setting is, after a change from here
             typeof(InWorldSfxFilterController_ShouldEnable_Patch) // the window code's: the world muffled under the options window, as under the game's windows
         };
 

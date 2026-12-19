@@ -330,7 +330,42 @@ namespace GK2EventDecorations
             settings.temporaryEventsEnabled = true;
             settings.ApplyTemporaryEventsSettings();
             Plugin.Log.LogInfo("The game's own events setting switched back on from the options window.");
+            // The game's Settings window, when it exists (the options open over it), shows the change at once. Only an
+            // existing one: LazyUI.GetWindow would make one to find it.
+            UIGameSettingsWindow[] windows = UnityEngine.Object.FindObjectsByType<UIGameSettingsWindow>(UnityEngine.FindObjectsInactive.Include, UnityEngine.FindObjectsSortMode.None);
+            for (int i = 0; i < windows.Length; i++)
+            {
+                ShowGameRow(windows[i]);
+            }
         }
+
+        // The game sets its Settings window's events row once, when the window is made (UIGameSettingsWindow.Init,
+        // game 1.014.3: temporaryEventsButton.Initialize with the setting's value), and never reads the setting again,
+        // not even when the window opens: after a change made here the row went on showing the old value (the user,
+        // 2026-12-19: "Off" after the button). The row is set to the setting itself, its callback not fired
+        // (UISwitchButton.UpdateField(index, fireCallback: false): the label and arrows only, nothing saved or told).
+        // Index 1 is On, as the game's own callback reads it (value == 1).
+        internal static void ShowGameRow(UIGameSettingsWindow window)
+        {
+            if (window == null)
+            {
+                return;
+            }
+            if (gameEventsRow == null)
+            {
+                gameEventsRow = HarmonyLib.AccessTools.FieldRefAccess<UIGameSettingsWindow, UISwitchButton>("temporaryEventsButton");
+            }
+            UISwitchButton row = gameEventsRow(window);
+            if (row == null)
+            {
+                return;
+            }
+            row.UpdateField(GameSettings.Instance.temporaryEventsEnabled ? 1 : 0, false);
+        }
+
+        // Made at the first use, in the game: not in the class's static set-up, which also runs outside the game (the
+        // English template writer, tools/EnglishDump, binds the settings there; the game's types aren't loadable then).
+        private static HarmonyLib.AccessTools.FieldRef<UIGameSettingsWindow, UISwitchButton> gameEventsRow;
 
         // The names of the events a class of gates has besides Halloween: every public static bool Is<Name>Event method,
         // without parameters or with one date, as TemporaryEventDates' own pair for Halloween; each name once, in order.
@@ -401,6 +436,35 @@ namespace GK2EventDecorations
         {
             string window = e.CustomWindow();
             return e.Name + " (" + e.Mode.Value + (window != null && e.Mode.Value == EventMode.Auto ? " " + window : "") + (overrides.Length > 0 ? "; " + overrides : "") + ")";
+        }
+    }
+}
+
+namespace GK2EventDecorations
+{
+    // Each time the game's Settings window opens, its events row shows the setting as it is now (Events.ShowGameRow:
+    // the game reads the setting into that row only when the window is made, so a change from the options window, the
+    // framework's button or a later session's button press showed the old value until the game restarted).
+    [HarmonyLib.HarmonyPatch(typeof(UIGameSettingsWindow), nameof(UIGameSettingsWindow.Open), new[] { typeof(LazyBearTechnology.LazyWidgetDataBase) })] // its own Open; the base class has two more (LazyWindow)
+    internal static class UIGameSettingsWindow_Open_Patch
+    {
+        private static bool failed;
+
+        private static void Postfix(UIGameSettingsWindow __instance)
+        {
+            if (failed)
+            {
+                return;
+            }
+            try
+            {
+                Events.ShowGameRow(__instance);
+            }
+            catch (Exception e)
+            {
+                failed = true;
+                Plugin.Log.LogWarning("The game's Settings window: showing its events row as it is failed, left as the game shows it: " + e.Message);
+            }
         }
     }
 }
