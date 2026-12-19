@@ -249,3 +249,10 @@ settings file 1.0.1 wrote, for `--cfg`: `tests/fixtures/GK2EventDecorations/sett
 (from 1.0.1's rehearsal of 2026-12-03: Halloween Always, own dates 01-11 to 30-11). The zip waits for the commit
 (`make-release-zip.py` takes `Languages/` only committed); its Workshop staging replaces the folder of the 1.0.1
 upload in `workshop/GK2EventDecorations/` (not in git).
+After the commit: the zip and the Workshop folder made (`release/GK2-Event-Decorations-1.1.0.zip`, 16 files; the
+1.0.1 Workshop staging kept as `workshop/GK2EventDecorations-1.0.1`); `rehearsal-test.sh` with the Saddle Up 0.18.0
+zip as the second zip (it must be a Saddle Up one): PASS 1-3. The first run as a player: 1, a fresh start without the
+framework: 1.1.0 loaded, Christmas up at load (12 of 12 groups, 112 of 112 items, 73 glows), down on Never, up on By
+date and on Always, no warning or error from the mod, the new cfg with `[Christmas]`; 2, over the 1.0.1 cfg with the
+framework: Halloween kept On with its dates 01-11 to 30-11, `[Christmas]` added, both events' decorations up at load,
+no warning or error. Both restored, the saves identical.
