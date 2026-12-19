@@ -273,3 +273,14 @@ tests (whose start test reads the version) deployed again with the game closed. 
 DLLs left as released; `release/GK2-Event-Decorations-1.1.0.zip` and `workshop/GK2EventDecorations-1.0.1` untouched.
 The zip waits for the commit; its Workshop staging replaces the never-uploaded 1.1.0 staging in
 `workshop/GK2EventDecorations/`.
+
+1.1.1 after the commits (`88f2785`, then `7cd9a7f`: the game's own Settings row shown as the setting is after the
+options' button, found in rehearsal 1 of the first 1.1.1 zip, which was replaced with the user's yes before any upload):
+the release DLL rebuilt (317,952 bytes, the manifest identical with 27480838), the release scans 19 of 19 green, the zip
+made again (`release/GK2-Event-Decorations-1.1.1.zip`, 211,813 bytes; its DLL the dist one; the 1.1.0 zip untouched),
+`rehearsal-test.sh` with the Saddle Up 0.18.0 zip PASS 1-3. The first run as a player: 1, fresh, no framework: 1.1.1
+loaded, Christmas up at load (12 groups, 112 items), the game's events row off: down, the notice line on every tab, the
+button: back on, the game's row reading On, in a game and from the main menu (twice in the log), no warning or error;
+2, over the 1.0.1 cfg with the framework: Halloween kept On with 01-11 to 30-11, both events up at load (140 and 112
+items), the game's row off took Halloween down too, the button brought both back, no warning or error. Both restored,
+the saves identical.
