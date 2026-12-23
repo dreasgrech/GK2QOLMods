@@ -168,8 +168,87 @@ end asks the gate) put it home, as with a setting change today.
 - The rest rule, if the user picks one that changes during a rest: the game's real rest, as the API's `DaySkipTests`
   already does (days pass in memory only, nothing saved, the test says so and checks the save folder).
 
+### The decisions, looked into (2026-12-23, second round)
+
+The user: "we need more investigation regarding the decisions". The facts behind each, read from the game's code and
+balance (`GK2-time-weather-2026-11-20/scripts/tw_gamelogic_list.py` over 1.014.4's GameBalance; the rest bench's node
+in `audit_27578237/new-ChooseTimeSkip.cs`) and worked out by `tools/ed-turns-week.py`.
+
+**The rows that matter, as the game has them**
+| Row | When | Condition |
+|---|---|---|
+| `christmas_snow_start` | weekly, **wrath day at 0.50 (noon)** | `IsChristmasEvent()` |
+| `christmas_snow_end` | weekly, wrath day at 0.99 | `PPar("snow_calm")` |
+| `halloween_npc_ghost_start_action` | daily at 0.90 (21:36) | `IsHalloweenEvent()` |
+| `halloween_npc_ghost_go_home` | daily at 0.15 (03:36) | `IsHalloweenEvent()` |
+
+The week has 6 days (`LazyConsts.AllDays`: pride, lust, gluttony, envy, wrath, sloth; weekday = day % 6). So **snow is
+one day in six, noon to midnight, and only when that wrath day is a Christmas turn**.
+
+**Sleep, as the player meets it**
+- Energy restores at 400 per game day asleep (x50 clock); the keeper's maximum is 100 (the user's save, read from the
+  last bench run). A sleep lasts at least its 1.5 real seconds, which is 4 game hours at x50, and at most about 6 game
+  hours from empty. A sleep begun after about 20:00 crosses midnight. A nap in the day doesn't, and changes nothing.
+- The keeper can't sleep at full energy (the game says "not required") unless the lack-of-sleep debuff is on. Nothing
+  forces a sleep: a player may skip nights, and after 2 game days without sleep the debuff comes (energy losses then
+  add insanity). Each skipped midnight is a turn the player doesn't see change until their next sleep.
+- One game day is 7.5 real minutes.
+
+**Decision: days per turn, and in order against random**
+In order, the turns and the 6-day week run in a fixed pattern. Share of the snow days that land in a Christmas turn
+(the range over every place Christmas can have in the set and every weekday the count starts on):
+
+| Set size | 1 day a turn | 2 | 3 | 4 | 5 | 6 | 7 |
+|---|---|---|---|---|---|---|---|
+| 2 (e.g. Christmas, none) | **0% or 100%** | 50% | **0% or 100%** | 50% | 40-60% | 50% | 43-57% |
+| 3 (Halloween, Christmas, none) | **0% or 100%** | **0% or 100%** | 33% | **0-50%** | 20-40% | 33% | 29-43% |
+| 4 (+ both at once) | **0-50%** | 25% | **0-50%** | 25% | 20-30% | 25% | 21-29% |
+
+Bold cells: in some setups Christmas **never** snows (or snows every single Christmas turn). The request's own example
+(three entries, a change every day, in order) is one of them: for two of every three games, never any snow. Ways out,
+each the user's call:
+1. **Random**: no fixed pattern, so snow falls on about one wrath day in every n. Random **without repeats** and a set
+   of two is the same as in order (it can only alternate), so it locks the same way.
+2. **Turn lengths that don't lock** (6 days a turn, a game week, is always fine).
+3. **The mod brings the snow to the Christmas turn** (runs the game's snow start on a Christmas turn's first day and
+   ends it itself). That moves a game feature off its weekday and writes the same weather state and `snow_calm`, so
+   the end must be the mod's too (the game's end row waits for the next wrath day). More code, more save state.
+4. **Leave it**: the decorations and Santa hats turn as chosen, and snow is the game's, when it falls.
+
+**Decision: random repeats.** With repeats, the same turn comes again with chance 1 in n each time (a set of 3: a third
+of the time, and three in a row 1 time in 9). Without repeats it is never the same twice running, and with a set of 2
+it is plain alternation (see the snow table).
+
+**Decision: the rest bench.** The bench offers "skip to <weekday>" for 1 to 5 days, costing 3 faith per day
+(`Flow_ChooseTimeSkip`). The keeper stands in view while the clock runs x50, about **9 real seconds per game day**, and
+the rest ends at 06:00 of the chosen weekday. Players use it to reach a weekday (sermon, battle). Choices:
+- **A. At the end of the rest**: one change, in view, as the keeper stands up.
+- **B. At each midnight of the rest**: 1 to 5 changes during the fast-forward. Looks like time passing; each one is a
+  refresh in view.
+- **C. Not until the next sleep**: nothing changes in view; the turn shown lags until bedtime.
+After the next sleep all three show the same turn (the turn comes from the day count either way). **Unmeasured**: a
+Christmas put-up's cost (only Halloween's was measured, 20 to 26 ms in one frame). It matters for A and B only, where
+the change is seen; one bench measurement can settle it before choosing.
+
+**Decision: turns by days, or turns by sleeps.** By the day count (proposed) needs nothing stored: a load shows its
+own day's turn. "The next one at every sleep" (the player's "after you wake up", taken literally) needs a count kept
+somewhere. Either it goes into the save (a player parameter like the game's own `snow_calm`: harmless to the game,
+but the mod would write into saves, which it doesn't today), or into a file of the mod's beside each save slot (an
+older save loaded later would meet a newer count). The two differ only when the player stays up past midnight or
+rests. By days, the order goes on from the day count. By sleeps, it goes on from the last turn shown.
+
+**Decision: how turns sit beside the modes.** Three shapes:
+- **Replace**: one switch on the General tab; while on, both events' By date / Always / Never step aside. Simple. Loses
+  "real Christmas in December, turns the rest of the year".
+- **Only outside the real seasons**: turns stop while either event's own dates (the game's or the player's) are on.
+  Two clocks decide at once (the real date and the day count); harder to explain.
+- **A fourth mode per event, "Takes turns"** beside By date / Always / Never, on each event's own tab. The events set
+  to it share the turns (plus "none" and "both" if chosen on the General tab). Christmas can stay By date (real
+  December) while Halloween takes turns with "none". Fits the window as it is, and the set picks itself from the modes.
+
 **For the user to decide**
-- The name and place of the rows (General tab?), and the set: Halloween, Christmas, both at once, none.
-- Days per turn (1 to 7?), and whether random may repeat the same event two turns running.
-- The rest bench (point 4).
-- Does "take turns" replace the per-event By date / Always / Never (proposed), or only run outside the real seasons?
+1. Shape: replace, outside the seasons, or a "Takes turns" mode per event.
+2. By days or by sleeps.
+3. In order or random (or both offered), repeats or not, days per turn, knowing the snow table.
+4. Snow: leave it to the game's weekday, or the mod brings it to Christmas turns (way 3).
+5. The rest bench: A, B or C (a measuring run first if A or B).
