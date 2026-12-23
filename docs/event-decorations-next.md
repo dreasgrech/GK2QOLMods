@@ -36,3 +36,140 @@ gallery JPG for the Workshop (`media/workshop/GK2EventDecorations/`) and a row i
 2. Crop + gallery JPG through the tools; texts in the three files; Workshop description still under 8,000 bytes.
 3. The user commits, pastes the description on Nexus and the Workshop, adds the gallery picture. Mod files unchanged
    (no new version).
+
+## Feature request: the events take turns (noted 2026-12-23)
+
+A player's request (Nexus posts of the mod, then on Discord): an option where the game alternates between Halloween,
+Christmas and no event. Their words: "after midnight (or after you wake up, whichever is easier to implement), the
+decorations change (either randomly or sequentially) to Halloween / Christmas / no decorations. Or just 1 or 2. Like a
+toggle feature."
+
+Today every mode (By date, own dates, Always, Never) follows the real calendar (`GameEvent.InSeason`, `DateTime.Now`),
+so nothing changes from one game day to the next. The live switch it would use exists and is tested: a setting change
+in a game calls `Events.Changed()` -> `TemporaryEventDates.NotifyEventStateChanged()`, and the game's refresher puts the
+decorations up or down, runs the snow rows and redraws the zombie heads.
+
+Shape proposed to the user (not agreed yet, nothing built):
+- One new setting, e.g. "Take turns: Off / In order / Random"; while on, the per-event By date / Always / Never rows step
+  aside and say so. The parts' own Never still holds (no snow stays no snow). The game's own events switch still wins.
+- The player picks the set it turns through: Halloween, Christmas, none, both at once (the request's "or just 1 or 2").
+- The change on waking up, not at midnight (the screen is dark then; nothing pops in front of the player).
+- Random from the game's day number, so a save loads with the same event and the mod saves nothing.
+- A feature: a new version (1.2.0 if the user agrees).
+
+Investigation: section below, started 2026-12-23.
+
+### Investigation (2026-12-23, game 1.014.4, Steam 27578237)
+
+Read from the decompile of `Assembly-CSharp` (scratch) and the bundles (`tools/game-bundles.py words` over all 23,708
+bundles for `Flow_GoToSleep`, `Flow_StartResting`, `Flow_ChooseTimeSkip`, `Flow_SleepFade`, `OverrideNextDayNumber`).
+Every line **read** unless marked **derived**. The clock facts of the time-and-weather study (2026-11-20, 1.012.9) were
+checked again where this rests on them.
+
+**The day count**
+- `EnvironmentData.day` (saved, starts at 1 in a new game, `Day`); weekday `day % 6` (`CurrentDayNumber`). Known before
+  the decorations load: `MainGame` sets its `gameSave` before `GameSave.PrepareForGame` -> `WorldData.PrepareForGame`
+  -> `AddMissingConditionalContent` (both start paths). So the gate can be answered from the save's day at load.
+- One place advances it: `EnvironmentEngine.CustomUpdate`, in the clock's tick, when the time passes 1.0:
+  `SetTimeOfDay`, then `Data.HandleTimeOfDayChanged` (energy, **waking**), then `AddToDay()` and the events
+  `OnNewDayStarted(day)` / `OnNewDayStartedWithDayNumber`. `AddToDay` can jump several days through
+  `OverrideNextDayNumber`, but nothing calls it: no code, no script in any bundle.
+- The day count never goes down (rows and drops compare against it).
+
+**Ways to sleep or skip days**: one sleep (`EnergySystem.StartSleeping`, called only by the script node
+`Flow_GoToSleep`, used by `bed_sleep`, `straw_bed_sleep` and the intro story event `Event_02_Intro-Scout`), one rest
+(`EnergySystem.StartResting(days)`, called only by `Flow_StartResting`, used only by the rest bench, whose day choice is
+`Flow_ChooseTimeSkip`), one save (`EnergySystem.StopSleeping` -> `SaveSystem.Save`).
+
+**Sleeping**
+- `StartSleeping`: the keeper's control taken, the screen fades to dark (`UISleepFade.FadeIn`,
+  `IsInTransitionBetweenSleep`), then `IsSleeping` and the clock at x50.
+- Waking is **not at an hour**: when energy is full and at least the sleep's 1.5 s (real) have passed. A nap in the day
+  can end the same day; a night's sleep usually crosses midnight.
+- `StopSleeping`: `IsSleeping` false, the fade back starts, and **in the same call the game is saved** (unless the
+  script asked for a sleep without saving: the intro event). It is called from inside the clock's tick, before that
+  tick's `AddToDay`: when waking and midnight fall in one tick, the save is written with the old day.
+
+**The rest bench**: no fade, the keeper stands in view while the clock runs x50 until the last day's 0.25; no save. It
+can pass several days at once (the bench offers a choice of days).
+
+**The live switch the mod already uses** (`Events.Changed` -> `NotifyEventStateChanged` ->
+`TemporaryEventContentRefresher.Refresh`): synchronous, all in one frame. Decorations not allowed any more are unloaded,
+missing ones loaded (`InstantiateAsync(...).WaitForCompletion()`; a Halloween put-up measured 20 to 26 ms on the bench,
+2026-11-18). Then the snow rows for today (below), the ghost's go-home row only when the game's own switch is off. Zombie
+pictures (`DropViewAtomMesh`), worker icons (`UIWorkerIcon`) and people's heads (`SkinChangerGK2`) redraw from
+`StateVersion`. The scheduler's lists are fixed (`UpdateManager`, `ScheduledUpdate`); the game itself does heavy work
+inside the tick (the save), so a refresh there is the same kind of work. **Derived**: safe to call from a new-day handler;
+to be measured.
+
+**Snow**: `christmas_snow_start` and `christmas_snow_end` are weekly rows on `day_wrath` (start early in the day, end at
+0.99). A weekly row's `lastExecDay` is set when its time is reached whatever its condition says. The refresher starts
+the snow when Christmas is on now, the start row's time has passed today and the end's has not; it ends a snow day when
+Christmas is off now. So the game itself puts snow right after any change, at any hour. A snow day is saved (weather
+state, `snow_calm`) and ends by itself (the end row asks only the parameter), as with Always today.
+
+**The ghost**: the night rows at 0.9 (out) and 0.15 (home) ask the gate. Halloween turned on in the morning: the ghost
+comes out at the next 0.9. Turned off while it is out: the mod's `GhostHome.Tick` and the game's own script (each walk's
+end asks the gate) put it home, as with a setting change today.
+
+**What this means for the design (derived)**
+1. **"On waking" is really "while the screen is dark".** Apply the new turn in the `OnNewDayStarted` handler while
+   `IsSleeping` (inside the dark sleep, before the new day's rows, so the snow row at the start of the day already
+   sees the new event), and when a sleep begins after the player stayed up past midnight (`IsSleeping` true while the
+   turn shown is an older day's). Awake at midnight: nothing changes until the next sleep.
+2. **Saves stay consistent without the mod saving anything.** The turn shown is the turn of the day of the last sleep
+   or load, and the game saves only at waking, right after such a sleep. A save loaded shows the turn of its own day,
+   which is what was showing when it was written, also in the case where waking and midnight share a tick (the old
+   day saved; the new-day handler then sees the keeper awake and holds).
+3. **Order and random come from the day count**: turn k = (day - 1) / days per turn; in order: the k-th of the chosen
+   set; random: a fixed scramble of k, optionally never the same twice in a row (worked out by counting up from the
+   first turn: cheap, a few thousand days at most). A setting changed in a game applies at once, as every setting does.
+4. **The rest bench** skips days in view. Choices: change at the end of the rest (one visible change as the keeper
+   stands up), at each midnight of the rest (visible, more than once), or not at all until the next sleep. "In order"
+   counts days, so after a rest of several days the order goes on from the day count, not from the turn shown last.
+5. Nothing new is written into saves. Snow is the game's own rows, as with Always.
+6. **One held turn answers everything.** The decorations (both `ShouldLoad`s), the heads, and the scripts' gates (ghost
+   rows, snow rows) all read the same held turn, never the live day count. Otherwise the snow and ghost rows would
+   flip at midnight while the decorations hold. It is set:
+   - at load, in a prefix on `GameSave.PrepareForGame`, from that save's own day. That covers a second save loaded in
+     the same session, and the game's leftover network start (`LobbyHelper.Host_Init` -> `PrepareGameForNetwork`,
+     which prepares a save before it is `MainGame`'s);
+   - by the two sleep rules of point 1 (and the rest rule the user picks).
+   In the main menu there is no held turn. There, the dated overload's other caller (`IsAnyEventDate`: the game's
+   Settings window shows its events row) gets "is the event in the chosen set", so the player can still reach the
+   game's switch.
+7. The new-day handler runs inside the game's clock tick: wrapped in try/catch (a throw would skip the game's second
+   new-day event for that tick), and its refresh time logged by the tests.
+
+**The mod's own readers of an event's mode** (`src/GK2EventDecorations`; each needs an answer with turns on):
+- `GameEvent.IsOn` / `InSeason`: the held turn instead of mode and dates.
+- `UsesGameDates` -> `Halloween.Untouched` / `Christmas.Untouched`: must be false with turns on, or the game's own date
+  check runs and the real calendar leaks through (in December the leak would be hidden by the season: the tests force
+  both seasons, as the truth table does).
+- `ScriptsInSeason` (both dated-overload prefixes: `IsAnyEventDate` and the refresher's ghost go-home, which then sends
+  the ghost home when the game's switch is turned off on a Halloween turn): the held turn, as in point 6.
+- `EventOff` (both events), `DatesDontCount`, `Describe` (the log's start line), the options page's date rows (shown
+  for By date only) and its "On today" and Status lines: say "taking turns" and today's turn.
+- The mod switched off (`Plugin.Enabled` false): the game's own answer, turns ignored, as every setting is now.
+- The truth-table harness (`tests/HarmonyHarness-EventDecorations`) gains the turns dimension (off, in order, random;
+  each held turn).
+
+**Tests (all automated)**:
+- Offline: the turn for every day, set, order and days per turn (order kept, randomness fixed, no repeat when asked).
+  The hold rules (asleep, awake or resting at midnight; staying up, then sleeping) on a fake clock. The truth table
+  with turns.
+- In game: the mod's day handler called directly, with the keeper's sleeping state faked and put back, against the
+  real refresher. Decorations, heads, the snow row and the ghost checked as the Christmas tests do; settings put back.
+  Refresh time logged.
+- **No real sleep in a test**: starting a sleep gathers the world's resource drops to the keeper, it needs full energy
+  off (or `sleepWithMaxEnergy`), waking fires the game's `AfterSleep` story trigger and resets the time without sleep,
+  and reaching midnight means moving the clock late into the day. None of that can be put back cleanly. That the game
+  raises its new-day event while the keeper sleeps is read from the code above.
+- The rest rule, if the user picks one that changes during a rest: the game's real rest, as the API's `DaySkipTests`
+  already does (days pass in memory only, nothing saved, the test says so and checks the save folder).
+
+**For the user to decide**
+- The name and place of the rows (General tab?), and the set: Halloween, Christmas, both at once, none.
+- Days per turn (1 to 7?), and whether random may repeat the same event two turns running.
+- The rest bench (point 4).
+- Does "take turns" replace the per-event By date / Always / Never (proposed), or only run outside the real seasons?
