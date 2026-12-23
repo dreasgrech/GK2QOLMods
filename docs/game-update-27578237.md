@@ -24,4 +24,4 @@ Global Storage still needs a rebuilt release to extend storage on 1.013 and late
 **Compile check** (the API's `tools/build-all-nodeploy.sh`): every QOL project 0 errors, 0 warnings; Move Building
 (retired) fails as before. Nothing of the mods' code touches the rest bench or the time skip.
 
-**Nothing to change, no new versions.** The next Event Decorations suite run on 1.014.4 confirms it in the game.
+**Nothing to change, no new versions.** Confirmed in the game 2026-12-22: the full bench run on 1.014.4, 2,701 passed, 0 failed, 0 warnings, 4 skips (none of them a fault).
